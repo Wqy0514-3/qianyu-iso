@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=qianyu 主题配色
+Name[en]=qianyu Theme Colors
+Comment=登录后应用 qianyu 粉紫配色方案
+Exec=/usr/local/bin/qianyu-apply-theme
+Icon=preferences-desktop-color
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-after=panel
+X-KDE-StartupNotify=false

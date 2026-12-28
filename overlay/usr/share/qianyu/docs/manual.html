@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qianyu 1.1 LTS 系统手册 · 蒙阴乾羽网络科技有限公司</title>
+<style>
+:root {
+  --pink:#E86396; --pink-deep:#D6457F; --pink-soft:#FFEAF4; --lav:#B98CEB;
+  --ink:#3E364A; --ink-soft:#7E7092; --card:#FFFFFF; --bg:#FFF7FB; --line:#FFD6E8;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  margin:0; color:var(--ink); background:linear-gradient(160deg,#FFF9FC 0%,#FFEAF4 45%,#EEE7FF 100%);
+  background-attachment:fixed; font-family:"Noto Sans CJK SC","Noto Sans SC","WenQuanYi Micro Hei",sans-serif;
+  font-size:15px; line-height:1.85;
+}
+#top { position:absolute; top:0; }
+header.hero {
+  padding:34px 40px 26px; display:flex; align-items:center; gap:20px;
+  background:linear-gradient(120deg,#FFD6E8 0%,#FFE3F0 45%,#E6DDFF 100%);
+  border-bottom:1px solid var(--line);
+}
+header.hero img { width:76px; height:76px; filter:drop-shadow(0 6px 10px rgba(185,140,235,.35)); }
+header.hero h1 { margin:0; font-size:30px; color:var(--pink-deep); letter-spacing:1px; }
+header.hero .sub { color:#8E7AA6; font-size:14px; margin-top:2px; }
+header.hero .badge {
+  margin-left:auto; background:rgba(255,255,255,.75); border:1px solid var(--line);
+  color:var(--pink-deep); border-radius:999px; padding:6px 16px; font-size:13px; white-space:nowrap;
+}
+.tabs { display:flex; gap:10px; flex-wrap:wrap; padding:16px 40px 0; }
+.tab {
+  border:1px solid var(--line); background:rgba(255,255,255,.7); color:#8E7AA6;
+  padding:8px 22px; border-radius:999px; font-size:15px; cursor:pointer; transition:all .18s;
+  font-family:inherit;
+}
+.tab:hover { border-color:var(--pink); color:var(--pink-deep); }
+.tab.active { background:linear-gradient(120deg,#F27BAA,#B98CEB); color:#fff; border-color:transparent; box-shadow:0 6px 14px rgba(232,99,150,.30); }
+.layout { display:flex; gap:24px; padding:20px 40px 48px; align-items:flex-start; }
+aside.toc {
+  flex:0 0 250px; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow:auto;
+  background:rgba(255,255,255,.86); border:1px solid var(--line); border-radius:20px; padding:16px 14px;
+  box-shadow:0 10px 26px rgba(232,99,150,.10);
+}
+.tocgroup { display:none; }
+.tocgroup.show { display:block; }
+.tocgroup-title { font-weight:700; color:var(--pink-deep); margin:2px 6px 8px; font-size:15px; }
+aside.toc ul { list-style:none; margin:0; padding:0; }
+aside.toc li { margin:0; }
+aside.toc a {
+  display:block; padding:5px 10px; border-radius:10px; color:#6A5A7A; text-decoration:none; font-size:13.5px; line-height:1.5;
+}
+aside.toc a:hover { background:var(--pink-soft); color:var(--pink-deep); }
+main { flex:1; min-width:0; }
+.doc {
+  display:none; background:var(--card); border:1px solid var(--line); border-radius:24px;
+  padding:30px 38px 34px; box-shadow:0 14px 38px rgba(185,140,235,.14);
+}
+.doc.active { display:block; }
+h1 { color:var(--pink-deep); font-size:27px; margin:0 0 14px; }
+h2 {
+  color:var(--pink-deep); font-size:20px; margin:34px 0 12px; padding:6px 14px;
+  background:linear-gradient(90deg,#FFEAF4,rgba(255,234,244,0)); border-left:5px solid var(--pink);
+  border-radius:8px; scroll-margin-top:16px;
+}
+h3 { color:#A4518A; font-size:17px; margin:24px 0 8px; }
+h4 { color:#A4518A; font-size:15px; margin:18px 0 6px; }
+p { margin:8px 0 12px; }
+blockquote {
+  margin:10px 0 18px; padding:10px 16px; background:#FFF3F9; border:1px dashed var(--line);
+  border-radius:12px; color:#8E7AA6;
+}
+ul, ol { margin:6px 0 14px; padding-left:24px; }
+li { margin:4px 0; }
+code {
+  font-family:"Noto Sans Mono CJK SC","DejaVu Sans Mono",monospace; font-size:13px;
+  background:#FFF0F6; color:#C23C77; padding:1.5px 6px; border-radius:6px; border:1px solid #FFDCEB;
+  word-break:break-word;
+}
+pre {
+  background:#3A2E46; color:#FFE9F3; border-radius:14px; padding:14px 18px; overflow:auto;
+  border:1px solid #5A4A6E; box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+}
+pre code { background:transparent; border:0; padding:0; color:#FFE9F3; font-size:13px; }
+a { color:var(--pink-deep); }
+.tablewrap { overflow-x:auto; margin:10px 0 18px; border-radius:14px; border:1px solid var(--line); }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th { background:#FFEAF4; color:#A4518A; text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+td { padding:8px 12px; border-bottom:1px solid #FFEFF6; vertical-align:top; }
+tbody tr:nth-child(even) td { background:#FFFBFD; }
+tbody tr:last-child td { border-bottom:0; }
+.backtop { text-align:right; margin-top:26px; }
+.backtop a { text-decoration:none; font-size:13px; background:#FFEAF4; padding:5px 14px; border-radius:999px; }
+footer {
+  text-align:center; color:#9A89AE; font-size:13px; padding:0 20px 34px;
+}
+@media (max-width: 900px) {
+  .layout { flex-direction:column; padding:16px; }
+  aside.toc { position:static; width:100%; flex:none; max-height:none; }
+  header.hero { padding:22px 20px; flex-wrap:wrap; }
+  .tabs { padding:14px 20px 0; }
+  .doc { padding:20px 18px; }
+}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<header class="hero">
+  <img src="qianyu-logo.svg" alt="qianyu 标志">
+  <div>
+    <h1>qianyu 1.1 LTS 系统手册</h1>
+    <div class="sub">蒙阴乾羽网络科技有限公司 · qy@qycn.cc · qy69.cn</div>
+  </div>
+  <div class="badge">现代可爱简约 · 全中文界面</div>
+</header>
+<nav class="tabs"><button class="tab active" data-tab="system">系统介绍</button><button class="tab" data-tab="tutorial">使用教程</button><button class="tab" data-tab="modules">模块说明</button><button class="tab" data-tab="agent">Agent 指南</button></nav>
+<div class="layout">
+  <aside class="toc"><div class="tocgroup" data-toc="system"><div class="tocgroup-title">系统介绍</div><ul><li><a href="#system--一-系统概览" data-tablink="system">一、系统概览</a></li><li><a href="#system--二-预装组件" data-tablink="system">二、预装组件</a></li><li><a href="#system--三-密码策略-用户自主选择" data-tablink="system">三、密码策略（用户自主选择）</a></li><li><a href="#system--四-环境变量" data-tablink="system">四、环境变量</a></li><li><a href="#system--五-模块化设计" data-tablink="system">五、模块化设计</a></li><li><a href="#system--六-公司与版权信息" data-tablink="system">六、公司与版权信息</a></li><li><a href="#system--七-系统信息一览" data-tablink="system">七、系统信息一览</a></li><li><a href="#system--八-相关文档" data-tablink="system">八、相关文档</a></li></ul></div><div class="tocgroup" data-toc="tutorial"><div class="tocgroup-title">使用教程</div><ul><li><a href="#tutorial--1-启动与安装" data-tablink="tutorial">1. 启动与安装</a></li><li><a href="#tutorial--2-桌面-现代可爱简约-Win11-风格布局" data-tablink="tutorial">2. 桌面（现代可爱简约 · Win11 风格布局）</a></li><li><a href="#tutorial--2-1-驱动与硬件-全内置" data-tablink="tutorial">2.1 驱动与硬件（全内置）</a></li><li><a href="#tutorial--2-2-检查驱动状态" data-tablink="tutorial">2.2 检查驱动状态</a></li><li><a href="#tutorial--3-Linux-命令" data-tablink="tutorial">3. Linux 命令</a></li><li><a href="#tutorial--4-火狐浏览器-Firefox" data-tablink="tutorial">4. 火狐浏览器（Firefox）</a></li><li><a href="#tutorial--5-安装-deb-软件包" data-tablink="tutorial">5. 安装 deb 软件包</a></li><li><a href="#tutorial--6-运行-Windows-轻量-exe-应用-Wine" data-tablink="tutorial">6. 运行 Windows 轻量 exe 应用（Wine）</a></li><li><a href="#tutorial--7-运行-Android-APK-应用-Waydroid-已内置安卓环境" data-tablink="tutorial">7. 运行 Android APK 应用（Waydroid · 已内置安卓环境）</a></li><li><a href="#tutorial--8-中文输入法-开源-可更换" data-tablink="tutorial">8. 中文输入法（开源，可更换）</a></li><li><a href="#tutorial--9-密码与免密策略" data-tablink="tutorial">9. 密码与免密策略</a></li><li><a href="#tutorial--10-设置环境变量" data-tablink="tutorial">10. 设置环境变量</a></li><li><a href="#tutorial--11-模块化维护" data-tablink="tutorial">11. 模块化维护</a></li><li><a href="#tutorial--12-常见问题" data-tablink="tutorial">12. 常见问题</a></li><li><a href="#tutorial--13-反馈与支持" data-tablink="tutorial">13. 反馈与支持</a></li></ul></div><div class="tocgroup" data-toc="modules"><div class="tocgroup-title">模块说明</div><ul><li><a href="#modules--目录结构" data-tablink="modules">目录结构</a></li><li><a href="#modules--模块约定" data-tablink="modules">模块约定</a></li><li><a href="#modules--各模块职责" data-tablink="modules">各模块职责</a></li><li><a href="#modules--二次开发" data-tablink="modules">二次开发</a></li></ul></div><div class="tocgroup" data-toc="agent"><div class="tocgroup-title">Agent 指南</div><ul><li><a href="#agent--读取顺序-推荐" data-tablink="agent">读取顺序（推荐）</a></li><li><a href="#agent--关键路径" data-tablink="agent">关键路径</a></li><li><a href="#agent--常见任务速查" data-tablink="agent">常见任务速查</a></li><li><a href="#agent--约束与事实" data-tablink="agent">约束与事实</a></li></ul></div></aside>
+  <main><section class="doc active" id="sec-system" data-doc="system"><h1>qianyu 1.1 LTS 系统介绍</h1>
+<blockquote>出品：蒙阴乾羽网络科技有限公司 · 联系邮箱：qy@qycn.cc · 官方网站：<a href="https://qy69.cn" target="_blank" rel="noopener">https://qy69.cn</a></blockquote>
+<h2 id="system--一-系统概览">一、系统概览</h2>
+<p>qianyu 是基于 <b>Ubuntu 24.04 LTS（Noble Numbat）</b> 与 <b>Linux 内核</b> 构建的桌面操作系统，采用 <b>KDE Plasma</b> 桌面并深度定制为 <b>Windows 11 风格布局的现代可爱简约界面</b>（马卡龙粉紫渐变、云朵泡泡壁纸、圆角窗口、底部居中悬浮圆角任务栏、玫瑰粉强调色）。系统保留完整的 Linux 命令行与软件生态，同时兼容多种应用格式：</p>
+<div class="tablewrap"><table><thead><tr><th>应用格式</th><th>运行方式</th><th>说明</th></tr></thead><tbody><tr><td>Linux 原生应用 / 命令</td><td>系统自带</td><td>保留 bash、coreutils、apt 等全部 Linux 命令</td></tr><tr><td>deb 软件包</td><td><code>apt</code> / <code>dpkg</code> / 双击安装</td><td>继承 Ubuntu 24.04 软件仓库，<code>sudo apt install xxx</code> 或 <code>sudo dpkg -i xxx.deb</code></td></tr><tr><td>Windows 轻量 exe</td><td>Wine（预装）</td><td>双击 exe 或 <code>qianyu exe 程序.exe</code> 运行</td></tr><tr><td>Android APK</td><td>Waydroid 容器（预装 + 离线镜像已内置）</td><td>首次开机自动完成初始化（无需联网），之后 <code>qianyu apk install 应用.apk</code> 安装</td></tr></tbody></table></div>
+<h2 id="system--二-预装组件">二、预装组件</h2>
+<ul><li><b>浏览器</b>：Mozilla Firefox（官方 deb 版，主页默认 <a href="https://qy69.cn" target="_blank" rel="noopener">https://qy69.cn</a>，不与 Snap 绑定）。DNS 由 NetworkManager + systemd-resolved 自动配置，并内置 <code>223.5.5.5</code>、<code>119.29.29.29</code> 兜底解析，开箱即可联网。</li><li><b>Windows 兼容层</b>：Wine 9.x（含 32/64 位支持，支持轻量 exe 程序）</li><li><b>安卓运行环境</b>：Waydroid（容器化安卓，依赖 binder 内核模块，已随系统自动加载）；系统已<b>内置 LineageOS 20（Android 13）离线镜像</b>（<code>/usr/share/waydroid-extra/images/system.img</code> 与 <code>vendor.img</code>，约 2.3 GB），首次开机由 <code>qianyu-firstboot</code> 自动初始化，无需用户自行安装或联网下载。</li><li><b>中文输入法</b>：Fcitx5 + Rime 朙月拼音（简体）——全部开源，开箱即用（<code>Ctrl+空格</code> 切换中/英文），可一键切换为 Fcitx5 拼音、IBus Rime、IBus 拼音或关闭</li><li><b>桌面环境</b>：KDE Plasma 5.27 + 自定义主题包 <code>org.qianyu.win11</code>（qianyu 现代可爱简约）</li><li><b>系统工具</b>：<code>qianyu</code> 统一管理命令（自检 / 文档 / 模块 / 环境变量 / 输入法 / exe / apk / 密码策略）</li><li><b>现代可爱简约界面</b>：马卡龙粉紫配色方案 <code>qianyu.colors</code>、云朵泡泡壁纸、圆角窗口、悬浮居中任务栏、24 小时极简时钟、粉色 qianyu 专属开机画面（Plymouth / Plasma Splash），界面全部中文</li><li><b>中文系统手册</b>：桌面“qianyu 系统手册”图标用浏览器打开 <code>manual.html</code>（图文中文，含系统介绍与使用教程，Agent 可读）；终端可用 <code>qianyu docs</code> 阅读 Markdown 原文</li><li><b>硬件驱动全内置</b>：<code>linux-firmware</code> 全量固件（Intel/Realtek/MediaTek/Atheros/Broadcom 等 WiFi、蓝牙、显卡、声卡固件）、笔记本音频 DSP 固件、Intel/AMD CPU 微码、触控板/触摸屏/数位板（libinput + libwacom）、USB 移动存储（exFAT/NTFS）、指纹识别、DKMS 第三方驱动编译环境；WiFi（NetworkManager）与蓝牙（BlueZ/Bluedevil）开箱即用</li><li><b>打印与扫描</b>：CUPS 打印服务 + <code>printer-driver-all</code> 全套开源打印驱动（惠普 HPLIP、Gutenprint、PostScript、通用 PCL）+ KDE 打印管理 + SANE 扫描（支持 USB 与网络 IPP/AirPrint 打印机、扫描仪）</li></ul>
+<h2 id="system--三-密码策略-用户自主选择">三、密码策略（用户自主选择）</h2>
+<p>系统<b>不强制</b>开机或日常操作输入密码：</p>
+<ul><li>默认 <code>open</code> 模式：桌面自动登录、<code>sudo</code> 免密、关机/重启/挂载/网络等特权操作免密（通过 sudoers 与 polkit 规则实现）。</li><li>用户可以随时切回系统默认的密码验证：<code>sudo qianyu password-policy strict</code></li><li>也可以随时重新开启免密模式：<code>sudo qianyu password-policy open</code></li><li>安装系统时设置的登录密码仍然有效，只是日常不再强制要求输入；用户也可以自行在“系统设置 → 用户”中修改或留空密码策略。</li></ul>
+<h2 id="system--四-环境变量">四、环境变量</h2>
+<ul><li>用户级：<code>qianyu env set KEY VALUE</code>（写入 <code>~/.config/environment.d/qianyu.conf</code>）</li><li>系统级：<code>sudo qianyu env set --system KEY VALUE</code>（写入 <code>/etc/environment.d/90-qianyu.conf</code>）</li><li>查看：<code>qianyu env list</code>；删除：<code>qianyu env unset KEY</code></li><li>登录桌面（systemd environment.d）与终端（/etc/profile.d/qianyu.sh）均会自动生效。</li></ul>
+<h2 id="system--五-模块化设计">五、模块化设计</h2>
+<p>每个功能是一个独立模块，位于 <code>/etc/qianyu/modules/</code>，统一由 <code>qianyu module</code> 管理，详见 <code>MODULES.md</code>：</p>
+<div class="tablewrap"><table><thead><tr><th>模块</th><th>功能</th></tr></thead><tbody><tr><td>00-branding.sh</td><td>品牌与发行版标识</td></tr><tr><td>10-password-policy.sh</td><td>密码策略（open / strict）</td></tr><tr><td>20-input-method.sh</td><td>开源中文输入法</td></tr><tr><td>30-wine-exe.sh</td><td>Windows exe 运行环境</td></tr><tr><td>40-waydroid-apk.sh</td><td>安卓 APK 运行环境（内置离线镜像）</td></tr><tr><td>50-desktop-theme.sh</td><td>现代可爱简约桌面主题</td></tr><tr><td>60-envvars.sh</td><td>环境变量支持</td></tr><tr><td>70-docs.sh</td><td>系统文档与 Agent 入口</td></tr><tr><td>80-drivers.sh</td><td>硬件驱动与固件（WiFi/蓝牙/USB/触控板/显卡/声卡）</td></tr><tr><td>85-printing.sh</td><td>打印机与扫描仪（CUPS + 全套驱动）</td></tr></tbody></table></div>
+<p>模块相互独立，修改或禁用某个模块不影响其他功能；后期维护只需改对应模块文件。</p>
+<h2 id="system--六-公司与版权信息">六、公司与版权信息</h2>
+<ul><li>公司名称：<b>蒙阴乾羽网络科技有限公司</b></li><li>联系邮箱：<b>qy@qycn.cc</b></li><li>官方网站：<b><a href="https://qy69.cn" target="_blank" rel="noopener">https://qy69.cn</a></b></li><li>系统标识：<code>/etc/os-release</code>、<code>/etc/lsb-release</code>、<code>/etc/issue</code>、<code>/etc/motd</code>、桌面“关于此系统”均展示以上信息；开机菜单、安装器、登录界面与壁纸均带有 qianyu 品牌。</li></ul>
+<h2 id="system--七-系统信息一览">七、系统信息一览</h2>
+<div class="tablewrap"><table><thead><tr><th>项目</th><th>值</th></tr></thead><tbody><tr><td>系统名称</td><td>qianyu 1.1 LTS</td></tr><tr><td>基础发行版</td><td>Ubuntu 24.04 LTS (noble)</td></tr><tr><td>内核</td><td>Linux 6.x/7.x（Ubuntu HWE 内核）</td></tr><tr><td>桌面</td><td>KDE Plasma 5.27（现代可爱简约定制，界面全面中文）</td></tr><tr><td>默认会话</td><td>Plasma（X11，稳定兼容；Waydroid 通过内置嵌套 Wayland 窗口运行）</td></tr><tr><td>默认输入法</td><td>Fcitx5 + Rime 朙月拼音（简体）</td></tr><tr><td>默认用户</td><td>安装时创建 / Live 会话为 ubuntu</td></tr><tr><td>镜像类型</td><td>完整安装型 Live ISO（可安装到硬盘或直接体验）</td></tr></tbody></table></div>
+<h2 id="system--八-相关文档">八、相关文档</h2>
+<ul><li>中文图文手册（网页）：<code>/usr/share/qianyu/docs/manual.html</code>（桌面“qianyu 系统手册”图标）</li><li>系统介绍：<code>/usr/share/qianyu/docs/SYSTEM.md</code></li><li>使用教程：<code>/usr/share/qianyu/docs/TUTORIAL.md</code></li><li>模块说明：<code>/usr/share/qianyu/docs/MODULES.md</code></li><li>Agent 读取指南：<code>/usr/share/qianyu/docs/AGENT-GUIDE.md</code></li><li>Agent 入口：<code>/etc/qianyu/AGENTS.md</code></li><li>机器可读清单：<code>/etc/qianyu/manifest.json</code></li></ul><p class="backtop"><a href="#top" data-tablink="system">↑ 回到顶部</a></p></section><section class="doc" id="sec-tutorial" data-doc="tutorial"><h1>qianyu 1.1 LTS 使用教程</h1>
+<blockquote>蒙阴乾羽网络科技有限公司 · qy@qycn.cc · <a href="https://qy69.cn" target="_blank" rel="noopener">https://qy69.cn</a></blockquote>
+<h2 id="tutorial--1-启动与安装">1. 启动与安装</h2>
+<ol><li>将 <code>qianyu-1.1-amd64.iso</code> 写入 U 盘（推荐 Ventoy 或 <code>dd</code> / Rufus）或挂载到虚拟机光驱。</li><li>开机后出现 qianyu 启动菜单，默认选项为“<b>启动或安装 qianyu 1.1 LTS</b>”：</li></ol>
+<ul><li>等待倒计时结束自动进入 <b>Live 桌面</b>（免登录，直接体验）；</li><li>进入桌面后，双击桌面上的“<b>安装 qianyu 到硬盘</b>”或运行 <code>calamares</code> 启动安装器；</li><li>安装过程选择语言（中文）、磁盘分区，创建用户名与密码（密码可任意设置，日常不强制输入）。</li></ul>
+<ol><li>安装完成后重启，进入硬盘上的 qianyu 系统。</li></ol>
+<h2 id="tutorial--2-桌面-现代可爱简约-Win11-风格布局">2. 桌面（现代可爱简约 · Win11 风格布局）</h2>
+<ul><li>界面为现代可爱简约风格：马卡龙粉紫渐变云朵泡泡壁纸、圆角窗口、玫瑰粉（#E86396）强调色、Noto Sans CJK SC 字体。</li><li>底部为<b>居中悬浮圆角任务栏</b>：左侧是开始菜单（粉色 qianyu 图标），中间是常用应用与任务图标（Firefox、文件管理器、终端、系统设置、系统手册），右侧是系统托盘、输入法与 24 小时极简时钟（HH:mm）。</li><li>开始菜单：点击任务栏左侧 qianyu 图标或按 <code>Meta</code> 键；可搜索程序（如输入“firefox”“终端”）。</li><li>桌面默认只有四个图标：回收站、文件管理器、终端、Firefox 浏览器。</li><li>桌面右键 → “桌面与壁纸” 可更换壁纸；系统设置 → 外观 可切换明暗主题或更换配色方案（<code>系统设置 → 颜色</code>，默认 <code>qianyu 可爱简约</code>）。</li><li>系统设置 → 关于此系统 显示 qianyu 1.1 版本与公司信息。</li><li>桌面“qianyu 系统手册”图标会用浏览器打开中文图文手册 <code>manual.html</code>。</li></ul>
+<h2 id="tutorial--2-1-驱动与硬件-全内置">2.1 驱动与硬件（全内置）</h2>
+<ul><li>WiFi：Intel / Realtek / MediaTek / Atheros / Broadcom 等固件已内置，桌面右下角网络图标选择热点输入密码即可连接（<code>nmcli device wifi list</code> 可命令行查看）。</li><li>蓝牙：打开“系统设置 → 蓝牙”配对耳机/鼠标/键盘（<code>bluetoothctl</code> 可命令行操作）。</li><li>触控板：支持轻触点击、双指滚动、手势；<code>系统设置 → 输入设备 → 触控板</code> 可调节。</li><li>USB：U 盘/移动硬盘（exFAT、NTFS、FAT32、ext4）即插即用，自动挂载。</li><li>显卡/声卡：Mesa、Intel/AMD 开源驱动与 linux-firmware 已内置；NVIDIA 独立显卡可在“附加驱动”或 <code>sudo ubuntu-drivers install</code> 安装。</li><li>打印机：连接 USB 打印机后打开“系统设置 → 打印机”（KDE 打印管理）即可添加；网络打印机自动发现（IPP/AirPrint），或 <code>lpadmin</code> 命令行添加。扫描仪使用 SANE（<code>simple-scan</code> 等扫描软件）。</li></ul>
+<h2 id="tutorial--2-2-检查驱动状态">2.2 检查驱动状态</h2>
+<pre><code>qianyu module status 80-drivers    # WiFi/蓝牙/USB/触控板/固件/微码总览
+qianyu module status 85-printing   # 打印机与扫描仪状态</code></pre>
+<h2 id="tutorial--3-Linux-命令">3. Linux 命令</h2>
+<p>全部 Linux 命令保留。打开“Konsole 终端”（任务栏/开始菜单/桌面图标）或 <code>Ctrl+Alt+T</code>：</p>
+<pre><code>ls /home            # 查看用户目录
+uname -a            # 查看内核
+sudo apt update     # 更新软件源（open 模式下无需密码）</code></pre>
+<p>常用系统管理命令：</p>
+<pre><code>qianyu info               # 系统与公司信息
+qianyu doctor             # 系统自检
+qianyu module list        # 查看功能模块
+qianyu docs TUTORIAL      # 阅读本教程</code></pre>
+<h2 id="tutorial--4-火狐浏览器-Firefox">4. 火狐浏览器（Firefox）</h2>
+<ul><li>开始菜单或任务栏打开 Firefox；默认主页为 <a href="https://qy69.cn" target="_blank" rel="noopener">https://qy69.cn</a>。</li><li>通过 Mozilla 官方 APT 源安装（deb 版），可在“关于 Firefox”中查看版本，<code>sudo apt update &amp;&amp; sudo apt upgrade</code> 可随系统更新。</li><li>系统 DNS 由 NetworkManager + systemd-resolved 自动配置（<code>/etc/resolv.conf → /run/systemd/resolve/stub-resolv.conf</code>），并内置 <code>223.5.5.5</code>、<code>119.29.29.29</code> 兜底 DNS。</li><li>若无法打开网页，可在终端检查：<code>resolvectl status</code>、<code>ping -c 2 qy69.cn</code>、<code>nmcli device status</code>。</li></ul>
+<h2 id="tutorial--5-安装-deb-软件包">5. 安装 deb 软件包</h2>
+<p>方法一（推荐，自动处理依赖）：</p>
+<pre><code>sudo apt install ./软件包.deb</code></pre>
+<p>方法二：</p>
+<pre><code>sudo dpkg -i 软件包.deb
+sudo apt -f install      # 补齐依赖</code></pre>
+<p>也可以双击 .deb 文件用“Discover”安装。</p>
+<h2 id="tutorial--6-运行-Windows-轻量-exe-应用-Wine">6. 运行 Windows 轻量 exe 应用（Wine）</h2>
+<ul><li>双击 .exe 文件，或在终端：</li></ul>
+<pre><code>qianyu exe 程序.exe
+# 等价于：
+wine 程序.exe</code></pre>
+<ul><li>首次运行会自动创建 Wine 前缀 <code>~/.wine</code>（约需几十秒）。</li><li>说明：Wine 适合<b>轻量</b> Windows 程序（记事本、小型工具、老版办公软件等）；依赖 .NET 新版本、DirectX 12 大型游戏或内核驱动的程序可能无法运行，这是 Wine 的客观限制。</li><li>查看状态：<code>qianyu module status 30-wine-exe</code></li></ul>
+<h2 id="tutorial--7-运行-Android-APK-应用-Waydroid-已内置安卓环境">7. 运行 Android APK 应用（Waydroid · 已内置安卓环境）</h2>
+<p>系统已内置安卓离线镜像（LineageOS 20 / Android 13，VANILLA 版），<b>无需用户自己安装环境，也无需联网下载</b>：</p>
+<pre><code>qianyu apk status               # 查看状态（&quot;已初始化&quot; 或 &quot;运行中&quot; 即为就绪）
+qianyu apk install 应用.apk     # 安装 APK（若尚未初始化会自动完成初始化）
+qianyu apk launch               # 打开安卓界面（或开始菜单“Android 应用”）</code></pre>
+<ul><li>首次开机时 <code>qianyu-firstboot</code> 会自动执行 <code>waydroid init</code>（使用内置镜像，离线完成）；也可手动运行 <code>qianyu apk init</code> 立即初始化。</li><li>Waydroid 需要 Wayland 显示协议；qianyu 默认 X11 桌面已内置嵌套 Wayland 合成器（weston），执行 <code>qianyu apk launch</code> 或开始菜单“Android 应用”即可在窗口里显示安卓界面。</li><li>若提示缺少 binder 模块，执行 <code>sudo modprobe binder_linux</code>；系统已配置开机自动加载。</li><li>需要 Google 服务的应用可另行初始化 GAPPS 版（体积更大，需联网）。</li></ul>
+<h2 id="tutorial--8-中文输入法-开源-可更换">8. 中文输入法（开源，可更换）</h2>
+<ul><li>默认：<b>Fcitx5 + Rime 朙月拼音（简体）</b>，开箱即用，按 <code>Ctrl+空格</code> 切换中/英文。</li><li>若首次进入桌面候选框未出现，按一次 <code>Ctrl+空格</code> 或重新登录桌面即可。</li><li>查看状态与已安装输入法：<code>qianyu im get</code></li><li>一键切换：</li></ul>
+<pre><code>qianyu im set rime          # Fcitx5 + Rime（默认）
+qianyu im set pinyin        # Fcitx5 中文拼音（智能拼音）
+sudo qianyu im set ibus-rime    # IBus + Rime
+sudo qianyu im set ibus-pinyin  # IBus 拼音</code></pre>
+<ul><li>也可以打开“系统设置 → 输入法”图形化更换；Rime 方案可在 <code>~/.config/fcitx5/rime/</code> 自定义。</li></ul>
+<h2 id="tutorial--9-密码与免密策略">9. 密码与免密策略</h2>
+<ul><li>系统默认<b>不强制</b>开机密码和日常操作的密码验证：自动登录桌面、<code>sudo</code> 免密、关机重启免密。</li><li>想恢复严格密码验证（需要输入密码）：</li></ul>
+<pre><code>sudo qianyu password-policy strict</code></pre>
+<ul><li>想重新关闭强制密码：</li></ul>
+<pre><code>sudo qianyu password-policy open</code></pre>
+<ul><li>查看当前策略：<code>qianyu password-policy</code></li></ul>
+<h2 id="tutorial--10-设置环境变量">10. 设置环境变量</h2>
+<pre><code>qianyu env set JAVA_HOME /usr/lib/jvm/java-21-openjdk-amd64   # 当前用户
+sudo qianyu env set --system EDITOR vim                        # 系统级
+qianyu env list                                                # 查看
+qianyu env unset JAVA_HOME                                     # 删除</code></pre>
+<ul><li>重新登录后所有图形程序与终端生效；当前终端立即生效可执行 <code>export JAVA_HOME=...</code> 或 <code>eval "$(qianyu env shell)"</code>。</li><li>也可以直接编辑 <code>~/.config/environment.d/qianyu.conf</code>（用户级）或 <code>/etc/environment.d/90-qianyu.conf</code>（系统级）。</li></ul>
+<h2 id="tutorial--11-模块化维护">11. 模块化维护</h2>
+<pre><code>qianyu module list                    # 列出模块与状态
+qianyu module status 10-password-policy
+qianyu module apply 50-desktop-theme  # 重新应用现代可爱简约主题</code></pre>
+<ul><li>模块文件位于 <code>/etc/qianyu/modules/*.sh</code>，每个模块自带 <code>apply</code> 与 <code>status</code> 两个动作，可单独修改、替换、注释。</li><li>升级系统：<code>sudo apt update &amp;&amp; sudo apt upgrade</code>。</li></ul>
+<h2 id="tutorial--12-常见问题">12. 常见问题</h2>
+<div class="tablewrap"><table><thead><tr><th>问题</th><th>解决方法</th></tr></thead><tbody><tr><td>火狐打不开网页</td><td>终端执行 <code>resolvectl status</code> 查看 DNS；确认网络已连接（<code>nmcli device status</code>）；系统已内置兜底 DNS</td></tr><tr><td>exe 双击没反应</td><td>在终端运行 <code>qianyu exe 程序.exe</code> 查看 Wine 报错；确认是轻量 32/64 位程序</td></tr><tr><td>APK 安装提示未初始化</td><td>运行 <code>qianyu apk init</code>（使用内置镜像，无需联网），或重启系统等待首次初始化完成</td></tr><tr><td>输入法不出候选框</td><td>按 <code>Ctrl+空格</code> 切到中文；<code>qianyu im set rime</code> 后重新登录；<code>fcitx5-diagnose</code> 排查</td></tr><tr><td>Waydroid 无法启动</td><td>`lsmod</td><td>grep binder<code> 确认模块已加载；查看 </code>/tmp/qianyu-waydroid-ui.log<code>；确认 </code>qianyu apk status` 已初始化</td></tr><tr><td>桌面右键/系统设置显示英文</td><td>确认系统语言为中文（<code>locale</code> 显示 zh_CN.UTF-8）；本版已修复</td></tr><tr><td>想改回需要密码</td><td><code>sudo qianyu password-policy strict</code></td></tr><tr><td>忘了密码</td><td>默认免密 sudo，直接 <code>sudo passwd 用户名</code> 重设</td></tr><tr><td>需要更多软件</td><td><code>sudo apt install 软件名</code>（Ubuntu 24.04 全部软件源可用）</td></tr></tbody></table></div>
+<h2 id="tutorial--13-反馈与支持">13. 反馈与支持</h2>
+<ul><li>公司：蒙阴乾羽网络科技有限公司</li><li>邮箱：qy@qycn.cc</li><li>官网：<a href="https://qy69.cn" target="_blank" rel="noopener">https://qy69.cn</a></li></ul><p class="backtop"><a href="#top" data-tablink="tutorial">↑ 回到顶部</a></p></section><section class="doc" id="sec-modules" data-doc="modules"><h1>qianyu 模块说明（MODULES）</h1>
+<p>qianyu 采用模块化设计：每个功能一个独立脚本，位于 <code>/etc/qianyu/modules/</code>，由 <code>/usr/bin/qianyu</code> 统一调用。</p>
+<h2 id="modules--目录结构">目录结构</h2>
+<pre><code>/etc/qianyu/
+├── qianyu.conf              主配置（版本、厂商、模块目录、密码策略开关）
+├── manifest.json            机器可读系统清单（Agent 优先读取）
+├── AGENTS.md                Agent 入口说明
+├── policy.conf              密码策略状态（open / strict）
+├── templates/               桌面主题模板（Win11 风格布局与外观）
+└── modules/
+    ├── 00-branding.sh       品牌标识
+    ├── 10-password-policy.sh 密码策略
+    ├── 20-input-method.sh   中文输入法
+    ├── 30-wine-exe.sh       exe 运行环境（Wine）
+    ├── 40-waydroid-apk.sh   APK 运行环境（Waydroid）
+    ├── 50-desktop-theme.sh  现代简约桌面主题（Win11 风格布局 · 马卡龙粉紫 · 可爱简约）
+    ├── 60-envvars.sh        环境变量支持
+    ├── 70-docs.sh           系统介绍/教程/Agent 文档
+    ├── 80-drivers.sh        硬件驱动与固件（WiFi/蓝牙/USB/触控板/显卡/声卡）
+    └── 85-printing.sh       打印机与扫描仪（CUPS + 全套驱动）
+/usr/bin/qianyu             统一管理命令
+/usr/lib/qianyu/qianyu-firstboot.sh  首次启动初始化（systemd: qianyu-firstboot.service）
+/usr/share/qianyu/docs/     系统文档（SYSTEM.md、TUTORIAL.md、MODULES.md、AGENT-GUIDE.md）
+/var/lib/qianyu/            模块运行状态</code></pre>
+<h2 id="modules--模块约定">模块约定</h2>
+<p>每个模块脚本都支持两个动作：</p>
+<ul><li><code>bash /etc/qianyu/modules/XX-名字.sh apply</code> —— 应用（启用）该功能</li><li><code>bash /etc/qianyu/modules/XX-名字.sh status</code> —— 查看状态</li></ul>
+<p>通过 <code>qianyu module list</code> 查看全部模块与状态，<code>qianyu module apply &lt;名称&gt;</code> 重新应用。</p>
+<h2 id="modules--各模块职责">各模块职责</h2>
+<h3>00-branding.sh —— 品牌</h3>
+<p>负责 <code>/usr/lib/os-release</code>、<code>/etc/lsb-release</code>、<code>/etc/issue</code>、<code>/etc/motd</code> 等品牌信息（qianyu / 蒙阴乾羽网络科技有限公司 / qy@qycn.cc / qy69.cn）。</p>
+<h3>10-password-policy.sh —— 密码策略</h3>
+<ul><li><code>open</code>（默认）：<code>/etc/sudoers.d/90-qianyu-nopasswd</code>（sudo 免密）、<code>/etc/polkit-1/rules.d/49-qianyu-nopasswd.rules</code>（polkit 免密）、<code>/etc/sddm.conf.d/20-qianyu-autologin.conf</code>（自动登录）。</li><li><code>strict</code>：删除以上三个文件，恢复 Ubuntu 默认密码验证。</li></ul>
+<h3>20-input-method.sh —— 输入法</h3>
+<p>管理 Fcitx5 + Rime（默认）/ Fcitx5 拼音 / IBus Rime / IBus 拼音。配置文件：<code>~/.config/fcitx5/profile</code>、<code>~/.config/fcitx5/rime/default.custom.yaml</code>、<code>~/.config/environment.d/im.conf</code>。系统级默认：<code>/etc/default/im-config</code>（IM_CONFIG_DEFAULT_MODE=fcitx5）与 <code>/etc/environment.d/10-qianyu.conf</code>。</p>
+<h3>30-wine-exe.sh —— exe（Wine）</h3>
+<p>Wine 预装（含 i386 支持）；<code>.exe</code> 关联到 <code>wine.desktop</code>；运行入口 <code>qianyu exe &lt;程序.exe&gt;</code>。</p>
+<h3>40-waydroid-apk.sh —— APK（Waydroid）</h3>
+<p>Waydroid 预装；系统内置离线安卓镜像（<code>/usr/share/waydroid-extra/images/system.img</code> + <code>vendor.img</code>，LineageOS 20 / Android 13 VANILLA），首次开机由 <code>qianyu-firstboot</code> 自动离线执行 <code>waydroid init</code>（<code>waydroid</code> 会自动识别预置镜像路径，无需联网下载）。<code>/etc/modules-load.d/qianyu-waydroid.conf</code> + <code>/etc/modprobe.d/qianyu-waydroid.conf</code> 开机加载 binder 模块；<code>qianyu apk init/install/status/launch</code> 管理，<code>waydroid-container.service</code> 已设为开机启用。</p>
+<h3>50-desktop-theme.sh —— 现代可爱简约主题</h3>
+<ul><li>主题包：<code>/usr/share/plasma/look-and-feel/org.qianyu.win11</code>（qianyu 现代可爱简约：马卡龙粉紫渐变 Splash、圆角窗口 BorderSize=Normal、悬浮圆角居中任务栏、玫瑰粉强调色）</li><li>配色方案：<code>/usr/share/color-schemes/qianyu.colors</code>（粉色系可爱简约，<code>[KDE] contrast=4</code>，选中色 244,138,178）</li><li>字体：Noto Sans CJK SC；图标：Breeze；窗口装饰：Breeze（圆角标题栏）</li><li>模板：<code>/etc/qianyu/templates/kdeglobals.append</code>（外观）、<code>/etc/qianyu/templates/kwinrc.append</code>（窗口圆角/毛玻璃）</li><li>壁纸：<code>/usr/share/wallpapers/qianyu/</code>（马卡龙粉紫云朵泡泡壁纸）</li><li>开机画面：Plasma Splash <code>contents/splash/Splash.qml</code> + Plymouth 主题 <code>/usr/share/plymouth/themes/qianyu/</code>（已写入 casper initrd）；登录界面：SDDM <code>kubuntu</code> 主题 + qianyu 壁纸</li><li>首次登录自动应用（<code>/etc/skel/.config/autostart/qianyu-firstlogin.desktop</code>），也可 <code>qianyu module apply 50-desktop-theme</code> 重新应用。</li></ul>
+<h3>80-drivers.sh —— 硬件驱动与固件</h3>
+<p>全量内置 <code>linux-firmware</code> 固件（Intel/Realtek/MediaTek/Atheros/Broadcom/AMD/NVIDIA 等 WiFi、蓝牙、显卡、声卡固件）、<code>firmware-sof-signed</code>（笔记本音频 DSP）、<code>intel-microcode</code> / <code>amd64-microcode</code>（CPU 微码）；用户态驱动栈：NetworkManager + wpa_supplicant + wireless-regdb + iw（WiFi）、bluez + bluedevil（蓝牙）、libinput + xserver-xorg-input-all + libwacom（触控板/鼠标/键盘/触摸屏/数位板）、exfatprogs + ntfs-3g + udisks2（USB 移动存储）、usbutils + pciutils（诊断）、dkms + linux-headers-generic（第三方驱动编译）、fprintd（指纹）。查看本机驱动状态：<code>qianyu module status 80-drivers</code>。</p>
+<h3>85-printing.sh —— 打印机与扫描仪</h3>
+<p><code>cups</code> + <code>cups-filters</code> + <code>printer-driver-all</code> + <code>printer-driver-gutenprint</code> + <code>printer-driver-postscript-hp</code> + <code>hplip</code> + <code>print-manager</code>（KDE 打印管理）+ <code>system-config-printer</code> + <code>sane-utils</code> + <code>sane-airscan</code>；支持 USB 直连打印机、网络 IPP/AirPrint（Avahi）打印机与惠普/佳能/爱普生/兄弟等常见品牌。查看：<code>qianyu module status 85-printing</code>。</p>
+<h3>60-envvars.sh —— 环境变量</h3>
+<p><code>~/.config/environment.d/qianyu.conf</code>（用户级）、<code>/etc/environment.d/90-qianyu.conf</code>（系统级）；<code>/etc/profile.d/qianyu.sh</code> 让终端登录 shell 同步读取；<code>qianyu env</code> 提供 list/set/unset/shell。</p>
+<h3>70-docs.sh —— 文档</h3>
+<p>文档位于 <code>/usr/share/qianyu/docs/</code>：<code>SYSTEM.md</code>（系统介绍）、<code>TUTORIAL.md</code>（使用教程）、<code>MODULES.md</code>（模块说明）、<code>AGENT-GUIDE.md</code>（Agent 指南）、<code>manual.html</code>（中文图文手册，桌面“qianyu 系统手册”图标用浏览器打开）；<code>/etc/qianyu/AGENTS.md</code> 为 Agent 入口，<code>/etc/qianyu/manifest.json</code> 为机器可读清单。</p>
+<h2 id="modules--二次开发">二次开发</h2>
+<p>新增功能模块：在 <code>/etc/qianyu/modules/</code> 新建 <code>XX-名称.sh</code>（顶部写 <code># DESCRIPTION: 描述</code>，实现 apply/status 两个 case 分支），无需修改主程序即可被 <code>qianyu module</code> 识别。</p><p class="backtop"><a href="#top" data-tablink="modules">↑ 回到顶部</a></p></section><section class="doc" id="sec-agent" data-doc="agent"><h1>qianyu Agent 读取指南</h1>
+<p>本文件说明自动化 Agent（或 AI 助手）如何在 qianyu 系统内读取系统介绍、获取能力清单并执行常见任务。所有信息为纯文本 / JSON，便于程序化读取。</p>
+<h2 id="agent--读取顺序-推荐">读取顺序（推荐）</h2>
+<ol><li><code>/etc/qianyu/manifest.json</code> —— 机器可读系统清单（版本、厂商、模块、命令、能力、校验方式）</li><li><code>/etc/qianyu/AGENTS.md</code> —— 本文件（入口指引）</li><li><code>/usr/share/qianyu/docs/SYSTEM.md</code> —— 系统介绍</li><li><code>/usr/share/qianyu/docs/TUTORIAL.md</code> —— 使用教程</li><li><code>/usr/share/qianyu/docs/MODULES.md</code> —— 模块化结构</li></ol>
+<p>命令行等效方式：</p>
+<pre><code>qianyu info          # 摘要信息
+qianyu docs          # 列出文档
+qianyu docs SYSTEM   # 阅读系统介绍
+qianyu doctor        # 自检，输出各项能力是否可用
+cat /etc/qianyu/manifest.json</code></pre>
+<h2 id="agent--关键路径">关键路径</h2>
+<div class="tablewrap"><table><thead><tr><th>用途</th><th>路径</th></tr></thead><tbody><tr><td>系统清单(JSON)</td><td>/etc/qianyu/manifest.json</td></tr><tr><td>Agent 入口</td><td>/etc/qianyu/AGENTS.md</td></tr><tr><td>系统介绍</td><td>/usr/share/qianyu/docs/SYSTEM.md</td></tr><tr><td>中文图文手册(网页)</td><td>/usr/share/qianyu/docs/manual.html</td></tr><tr><td>使用教程</td><td>/usr/share/qianyu/docs/TUTORIAL.md</td></tr><tr><td>模块说明</td><td>/usr/share/qianyu/docs/MODULES.md</td></tr><tr><td>模块脚本</td><td>/etc/qianyu/modules/*.sh</td></tr><tr><td>主配置</td><td>/etc/qianyu/qianyu.conf</td></tr><tr><td>主题模板</td><td>/etc/qianyu/templates/</td></tr><tr><td>管理命令</td><td>/usr/bin/qianyu</td></tr></tbody></table></div>
+<h2 id="agent--常见任务速查">常见任务速查</h2>
+<div class="tablewrap"><table><thead><tr><th>任务</th><th>命令 / 路径</th></tr></thead><tbody><tr><td>查看系统版本</td><td><code>cat /etc/os-release</code> 或 <code>qianyu info</code></td></tr><tr><td>查看公司信息</td><td><code>cat /etc/qianyu/manifest.json</code> → vendor 字段</td></tr><tr><td>安装软件(deb)</td><td><code>sudo apt install ./x.deb</code></td></tr><tr><td>运行 exe</td><td><code>qianyu exe app.exe</code></td></tr><tr><td>运行 apk</td><td>镜像已内置、首次开机自动初始化；<code>qianyu apk status</code> / <code>qianyu apk install app.apk</code> / <code>qianyu apk launch</code></td></tr><tr><td>查看硬件/驱动状态</td><td><code>qianyu module status 80-drivers</code></td></tr><tr><td>查看打印机/扫描仪</td><td><code>qianyu module status 85-printing</code>；添加打印机 <code>lpadmin -p 名称 -E -v ipp://地址 -m everywhere</code></td></tr><tr><td>查看 WiFi/蓝牙</td><td><code>nmcli device status</code>、<code>bluetoothctl show</code></td></tr><tr><td>查看界面主题</td><td>主题包 <code>/usr/share/plasma/look-and-feel/org.qianyu.win11</code>，配色 <code>/usr/share/color-schemes/qianyu.colors</code>，Plymouth <code>/usr/share/plymouth/themes/qianyu/</code></td></tr><tr><td>排查火狐无法联网</td><td><code>resolvectl status</code>；<code>cat /etc/resolv.conf</code>（应为指向 ../run/systemd/resolve/stub-resolv.conf 的链接）；<code>ls /etc/systemd/resolved.conf.d/</code></td></tr><tr><td>切换输入法</td><td>`qianyu im set rime</td><td>pinyin</td><td>ibus-rime</td><td>ibus-pinyin`</td></tr><tr><td>设置环境变量</td><td><code>qianyu env set KEY VALUE</code></td></tr><tr><td>关闭/开启强制密码</td><td>`sudo qianyu password-policy strict</td><td>open`</td></tr><tr><td>系统自检</td><td><code>qianyu doctor</code></td></tr><tr><td>列出模块</td><td><code>qianyu module list</code></td></tr><tr><td>扩展模块</td><td>在 /etc/qianyu/modules/ 添加 XX-名称.sh（含 DESCRIPTION 注释与 apply/status）</td></tr></tbody></table></div>
+<h2 id="agent--约束与事实">约束与事实</h2>
+<ul><li>基础发行版：Ubuntu 24.04 LTS (noble)；包管理：apt/dpkg（deb）。</li><li>桌面：KDE Plasma 5.27，默认会话 Plasma (X11)，主题包 org.qianyu.win11（现代可爱简约），界面语言 zh_CN.UTF-8（locale-archive 已内置 zh_CN.UTF-8）。</li><li>网络：NetworkManager + systemd-resolved，<code>/etc/resolv.conf</code> → <code>../run/systemd/resolve/stub-resolv.conf</code>；兜底 DNS 223.5.5.5 / 119.29.29.29。</li><li>中文输入法：Fcitx5 + Rime（luna_pinyin_simp），Ctrl+空格 切换；Waydroid 安卓镜像已内置，通过嵌套 weston 在 X11 窗口中显示。</li><li>密码策略默认 open：sudo/polkit 免密、SDDM 自动登录；用户可通过 <code>qianyu password-policy</code> 自主切换。</li><li>所有系统级修改应放在 <code>/etc/qianyu/</code> 或对应模块中，保持模块化，不要直接破坏 <code>qianyu</code> 主程序逻辑。</li><li>公司：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · <a href="https://qy69.cn" target="_blank" rel="noopener">https://qy69.cn</a></li></ul><p class="backtop"><a href="#top" data-tablink="agent">↑ 回到顶部</a></p></section></main>
+</div>
+<footer>qianyu 1.1 LTS · 基于 Ubuntu 24.04 LTS 与 Linux 内核 · 出品：蒙阴乾羽网络科技有限公司</footer>
+<script>
+(function () {
+  function show(id) {
+    document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === id); });
+    document.querySelectorAll('.doc').forEach(function (s) { s.classList.toggle('active', s.dataset.doc === id); });
+    document.querySelectorAll('.tocgroup').forEach(function (g) { g.classList.toggle('show', g.dataset.toc === id); });
+  }
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.dataset.tab); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  });
+  document.querySelectorAll('a[data-tablink]').forEach(function (a) {
+    a.addEventListener('click', function () { show(a.dataset.tablink); });
+  });
+  show('system');
+})();
+</script>
+</body>
+</html>

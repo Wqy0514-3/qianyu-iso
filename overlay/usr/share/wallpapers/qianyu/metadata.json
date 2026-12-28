@@ -1,0 +1,10 @@
+{
+  "KPlugin": {
+    "Id": "qianyu",
+    "Name": "qianyu 默认壁纸",
+    "Description": "qianyu 1.1 LTS 默认壁纸（现代可爱简约 · 马卡龙云朵泡泡）· 蒙阴乾羽网络科技有限公司",
+    "Authors": [{"Name": "蒙阴乾羽网络科技有限公司", "Email": "qy@qycn.cc"}],
+    "License": "CC-BY-4.0",
+    "Website": "https://qy69.cn"
+  }
+}

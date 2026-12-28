@@ -1,0 +1,22 @@
+[General]
+ColorScheme=qianyu
+XftAntialias=true
+XftHintStyle=hintslight
+XftSubPixel=none
+font=Noto Sans CJK SC,11,-1,5,50,0,0,0,0,0
+fixed=Noto Sans Mono CJK SC,10,-1,5,50,0,0,0,0,0
+menuFont=Noto Sans CJK SC,11,-1,5,50,0,0,0,0,0
+toolBarFont=Noto Sans CJK SC,11,-1,5,50,0,0,0,0,0
+smallestReadableFont=Noto Sans CJK SC,9,-1,5,50,0,0,0,0,0
+
+[KDE]
+LookAndFeelPackage=org.qianyu.win11
+SingleClick=false
+widgetStyle=Breeze
+contrast=4
+
+[Icons]
+Theme=breeze
+
+[WM]
+activeFont=Noto Sans CJK SC,11,-1,5,50,0,0,0,0,0

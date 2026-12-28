@@ -1,0 +1,189 @@
+{
+  "name": "qianyu",
+  "version": "1.1",
+  "edition": "LTS",
+  "base_distro": "Ubuntu 24.04 LTS (noble)",
+  "kernel": "Linux 6.x (Ubuntu HWE generic)",
+  "desktop": {
+    "environment": "KDE Plasma 5.27",
+    "session": "Plasma (X11)；Waydroid 通过嵌套 weston 窗口显示",
+    "theme": "org.qianyu.win11 (现代可爱简约：马卡龙粉紫 qianyu.colors、云朵泡泡壁纸、圆角窗口、悬浮圆角居中任务栏、玫瑰粉强调色)",
+    "wallpaper": "/usr/share/wallpapers/qianyu/contents/images/qianyu-wallpaper.png"
+  },
+  "vendor": {
+    "company": "蒙阴乾羽网络科技有限公司",
+    "email": "qy@qycn.cc",
+    "website": "https://qy69.cn"
+  },
+  "capabilities": {
+    "linux_commands": {
+      "enabled": true,
+      "note": "完整保留 bash/coreutils/apt 等 Linux 命令"
+    },
+    "firefox": {
+      "enabled": true,
+      "package": "firefox (Mozilla APT)",
+      "homepage": "https://qy69.cn",
+      "network": "DNS 由 NetworkManager + systemd-resolved 自动配置；/etc/resolv.conf → ../run/systemd/resolve/stub-resolv.conf；兜底 DNS 223.5.5.5 / 119.29.29.29"
+    },
+    "exe": {
+      "enabled": true,
+      "engine": "Wine",
+      "command": "qianyu exe <file.exe>"
+    },
+    "apk": {
+      "enabled": true,
+      "engine": "Waydroid",
+      "builtin_image": "LineageOS 20 (Android 13) VANILLA",
+      "images": [
+        "/usr/share/waydroid-extra/images/system.img",
+        "/usr/share/waydroid-extra/images/vendor.img"
+      ],
+      "auto_init": "qianyu-firstboot.service 首次开机自动离线执行 waydroid init（无需联网）",
+      "command": "qianyu apk status; qianyu apk install <file.apk>; qianyu apk launch",
+      "kernel_module": "binder_linux"
+    },
+    "deb": {
+      "enabled": true,
+      "engine": "apt/dpkg",
+      "command": "sudo apt install ./package.deb"
+    },
+    "input_method": {
+      "enabled": true,
+      "default": "fcitx5+rime(luna_pinyin_simp)，开箱即用，Ctrl+空格 切换",
+      "alternatives": [
+        "fcitx5+pinyin",
+        "ibus+rime",
+        "ibus+pinyin"
+      ],
+      "license": "open source"
+    },
+    "environment_variables": {
+      "enabled": true,
+      "user_file": "~/.config/environment.d/qianyu.conf",
+      "system_file": "/etc/environment.d/90-qianyu.conf",
+      "command": "qianyu env set KEY VALUE"
+    },
+    "password_policy": {
+      "default": "open",
+      "modes": [
+        "open",
+        "strict"
+      ],
+      "command": "sudo qianyu password-policy open|strict"
+    },
+    "drivers": {
+      "enabled": true,
+      "included": [
+        "linux-firmware 全量固件（Intel/Realtek/MediaTek/Atheros/Broadcom/AMD/NVIDIA 等 WiFi、蓝牙、显卡、声卡）",
+        "firmware-sof-signed（笔记本音频 DSP）",
+        "intel-microcode / amd64-microcode（CPU 微码）",
+        "NetworkManager + wpa_supplicant + wireless-regdb + iw（WiFi）",
+        "bluez + bluedevil（蓝牙）",
+        "libinput + xserver-xorg-input-all + libwacom（触控板/鼠标/键盘/数位板/触摸屏）",
+        "exfatprogs + ntfs-3g + udisks2（USB 移动存储）",
+        "usbutils + pciutils + dkms + linux-headers-generic（诊断与第三方驱动编译）",
+        "sane-utils + sane-airscan（扫描仪）"
+      ],
+      "command": "qianyu module status 80-drivers"
+    },
+    "printing": {
+      "enabled": true,
+      "packages": [
+        "cups",
+        "cups-filters",
+        "printer-driver-all",
+        "printer-driver-gutenprint",
+        "printer-driver-postscript-hp",
+        "hplip",
+        "print-manager",
+        "system-config-printer",
+        "sane-utils",
+        "sane-airscan"
+      ],
+      "note": "惠普/佳能/爱普生/兄弟/奔图(视驱动)/通用 PostScript/PCL/Gutenprint 驱动；网络打印 via Avahi/IPP",
+      "command": "qianyu module status 85-printing"
+    }
+  },
+  "modules": [
+    {
+      "id": "00-branding",
+      "script": "/etc/qianyu/modules/00-branding.sh",
+      "description": "品牌与发行版标识"
+    },
+    {
+      "id": "10-password-policy",
+      "script": "/etc/qianyu/modules/10-password-policy.sh",
+      "description": "密码策略（open/strict）"
+    },
+    {
+      "id": "20-input-method",
+      "script": "/etc/qianyu/modules/20-input-method.sh",
+      "description": "开源中文输入法"
+    },
+    {
+      "id": "30-wine-exe",
+      "script": "/etc/qianyu/modules/30-wine-exe.sh",
+      "description": "Windows 轻量 exe 运行环境"
+    },
+    {
+      "id": "40-waydroid-apk",
+      "script": "/etc/qianyu/modules/40-waydroid-apk.sh",
+      "description": "安卓 APK 运行环境（内置离线镜像）"
+    },
+    {
+      "id": "50-desktop-theme",
+      "script": "/etc/qianyu/modules/50-desktop-theme.sh",
+      "description": "现代可爱简约桌面主题"
+    },
+    {
+      "id": "60-envvars",
+      "script": "/etc/qianyu/modules/60-envvars.sh",
+      "description": "环境变量支持"
+    },
+    {
+      "id": "70-docs",
+      "script": "/etc/qianyu/modules/70-docs.sh",
+      "description": "系统文档与 Agent 入口"
+    },
+    {
+      "id": "80-drivers",
+      "script": "/etc/qianyu/modules/80-drivers.sh",
+      "description": "硬件驱动与固件（WiFi/蓝牙/USB/触控板/显卡/声卡）"
+    },
+    {
+      "id": "85-printing",
+      "script": "/etc/qianyu/modules/85-printing.sh",
+      "description": "打印机与扫描仪（CUPS + 全套开源驱动）"
+    }
+  ],
+  "commands": {
+    "qianyu": "/usr/bin/qianyu",
+    "subcommands": [
+      "info",
+      "docs",
+      "doctor",
+      "module",
+      "env",
+      "im",
+      "exe",
+      "apk",
+      "password-policy",
+      "version",
+      "help"
+    ]
+  },
+  "docs": {
+    "agent_entry": "/etc/qianyu/AGENTS.md",
+    "system": "/usr/share/qianyu/docs/SYSTEM.md",
+    "tutorial": "/usr/share/qianyu/docs/TUTORIAL.md",
+    "modules": "/usr/share/qianyu/docs/MODULES.md",
+    "agent_guide": "/usr/share/qianyu/docs/AGENT-GUIDE.md",
+    "manual_html": "/usr/share/qianyu/docs/manual.html"
+  },
+  "config": {
+    "main": "/etc/qianyu/qianyu.conf",
+    "policy": "/etc/qianyu/policy.conf",
+    "templates": "/etc/qianyu/templates/"
+  }
+}

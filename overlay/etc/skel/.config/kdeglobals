@@ -1,0 +1,23 @@
+[KDE]
+LookAndFeelPackage=org.qianyu.win11
+SingleClick=false
+widgetStyle=Breeze
+contrast=4
+
+[General]
+ColorScheme=qianyu
+BrowserApplication=firefox.desktop
+TerminalApplication=konsole.desktop
+XftHintStyle=hintslight
+XftSubPixel=rgb
+font=Noto Sans CJK SC,10,-1,5,50,0,0,0,0,0
+fixed=Noto Sans Mono CJK SC,10,-1,5,50,0,0,0,0,0
+menuFont=Noto Sans CJK SC,10,-1,5,50,0,0,0,0,0
+toolBarFont=Noto Sans CJK SC,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Noto Sans CJK SC,8,-1,5,50,0,0,0,0,0
+
+[Icons]
+Theme=breeze
+
+[WM]
+activeFont=Noto Sans CJK SC,10,-1,5,50,0,0,0,0,0

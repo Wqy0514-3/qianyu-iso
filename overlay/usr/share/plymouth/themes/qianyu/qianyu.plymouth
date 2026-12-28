@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=qianyu 1.1 LTS
+Description=qianyu 现代可爱简约启动画面：马卡龙粉紫背景 + 品牌横幅 + 呼吸圆点
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/qianyu
+ScriptFile=/usr/share/plymouth/themes/qianyu/qianyu.script

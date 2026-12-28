@@ -1,0 +1,7 @@
+// qianyu: open 模式 —— 本地活动会话中的 sudo 组用户执行特权操作（关机/重启/挂载/网络等）无需密码
+polkit.addRule(function(action, subject) {
+    if (subject.local && subject.active &&
+        (subject.isInGroup("sudo") || subject.user === "root" || subject.user === "ubuntu" || subject.user === "kubuntu" || subject.user === "qianyu")) {
+        return polkit.Result.YES;
+    }
+});

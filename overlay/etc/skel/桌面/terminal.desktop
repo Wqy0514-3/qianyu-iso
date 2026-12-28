@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=终端
+Name[en]=Terminal
+Comment=Konsole 命令行终端
+Comment[en]=Konsole terminal emulator
+Exec=konsole
+Icon=qianyu-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupNotify=true

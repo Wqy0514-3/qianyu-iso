@@ -1,0 +1,47 @@
+#!/bin/bash
+# qianyu: 启动 Waydroid 安卓应用（单个应用）或完整 Android 界面
+# 用法: qianyu-waydroid-run [包名]；不传包名则打开完整安卓界面
+# 出品：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
+set -u
+PKG="${1:-}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+mkdir -p "$XDG_RUNTIME_DIR"
+LOG=/tmp/qianyu-waydroid-ui.log
+
+if [ -z "$PKG" ]; then
+  exec /usr/bin/qianyu-waydroid-ui
+fi
+
+# 1) 确保 Waydroid 会话运行
+if ! waydroid status 2>/dev/null | grep -qi 'RUNNING'; then
+  [ -f /var/lib/waydroid/waydroid.cfg ] || qianyu apk init >/dev/null 2>&1 || true
+  (nohup waydroid session start >>"$LOG" 2>&1 &)
+  for _ in $(seq 1 40); do
+    waydroid status 2>/dev/null | grep -qi 'RUNNING' && break
+    sleep 1
+  done
+fi
+
+# 2) Wayland 会话：直接启动
+if [ "${XDG_SESSION_TYPE:-x11}" = "wayland" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+  exec waydroid app launch "$PKG"
+fi
+
+# 3) X11 会话：复用或启动嵌套 weston（kiosk），再把应用显示在其中
+SOCK="wayland-qianyu"
+if ! pgrep -f "weston .*--socket=$SOCK" >/dev/null 2>&1; then
+  if ls /usr/lib/x86_64-linux-gnu/libweston-*/x11-backend.so >/dev/null 2>&1; then
+    (nohup weston --backend=x11-backend.so --shell=kiosk --socket="$SOCK" --width=1280 --height=800 --idle-time=0 >>"$LOG" 2>&1 &)
+  elif command -v cage >/dev/null 2>&1; then
+    (nohup cage -s --socket "$SOCK" -- $SHELL -c "sleep infinity" >>"$LOG" 2>&1 &)
+  else
+    echo "未找到嵌套 Wayland 合成器（weston/cage）" >&2
+    exit 1
+  fi
+  sleep 2
+fi
+if WAYLAND_DISPLAY="$SOCK" waydroid app launch "$PKG"; then
+  exit 0
+fi
+# 启动失败时退回完整安卓界面，避免用户卡住
+exec /usr/bin/qianyu-waydroid-ui

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=qianyu 系统自检
+Comment=检查浏览器、Wine、Waydroid、输入法、环境变量与密码策略
+Exec=konsole -e bash -c "qianyu doctor; echo; read -p '按回车键关闭...' _"
+Icon=qianyu
+Terminal=false
+Categories=System;Utility;

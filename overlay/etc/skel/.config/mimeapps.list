@@ -1,0 +1,11 @@
+[Default Applications]
+text/html=firefox.desktop
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+x-scheme-handler/about=firefox.desktop
+x-scheme-handler/unknown=firefox.desktop
+application/x-ms-dos-executable=qianyu-wine.desktop
+application/x-msdownload=qianyu-wine.desktop
+application/vnd.android.package-archive=qianyu-apk-install.desktop
+inode/directory=dolphin.desktop
+text/plain=kate.desktop

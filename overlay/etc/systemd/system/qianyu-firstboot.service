@@ -1,0 +1,13 @@
+[Unit]
+Description=qianyu first boot initialization (password policy / autologin / binder / env / docs)
+After=multi-user.target display-manager.service systemd-modules-load.service
+ConditionPathExists=!/var/lib/qianyu/.initialized
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/qianyu/qianyu-firstboot.sh
+RemainAfterExit=yes
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

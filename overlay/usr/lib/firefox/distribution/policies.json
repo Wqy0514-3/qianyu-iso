@@ -1,0 +1,160 @@
+{
+  "policies": {
+    "Homepage": {
+      "URL": "about:newtab",
+      "Locked": false
+    },
+    "DisplayHomepage": true,
+    "ShowHomeButton": true,
+    "NewTabPage": true,
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisableCrashReporter": true,
+    "DisableFirefoxAccounts": true,
+    "DisablePocket": true,
+    "DisableDefaultBrowserAgent": true,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "UserMessaging": {
+      "WhatsNew": false,
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "UrlbarInterventions": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false,
+      "FirefoxLabs": false,
+      "Locked": true
+    },
+    "FirefoxHome": {
+      "SponsoredTopSites": false,
+      "SponsoredPocket": false,
+      "SponsoredStories": false,
+      "Locked": true
+    },
+    "SearchEngines": {
+      "Default": "Baidu",
+      "Add": [
+        {
+          "Name": "百度",
+          "URLTemplate": "https://www.baidu.com/s?wd={searchTerms}",
+          "Method": "GET",
+          "IconURL": "https://www.baidu.com/favicon.ico"
+        },
+        {
+          "Name": "Bing 中文",
+          "URLTemplate": "https://cn.bing.com/search?q={searchTerms}",
+          "Method": "GET"
+        }
+      ]
+    },
+    "Preferences": {
+      "intl.locale.requested": {
+        "Value": "zh-CN",
+        "Status": "default"
+      },
+      "browser.preonboarding.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.aboutwelcome.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "datareporting.policy.dataSubmissionEnabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "datareporting.healthreport.uploadEnabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "toolkit.telemetry.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "app.shield.optoutstudies.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.tabs.crashReporting.sendReport": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.newtabpage.activity-stream.feeds.telemetry": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.newtabpage.activity-stream.telemetry": {
+        "Value": false,
+        "Status": "default"
+      },
+      "extensions.pocket.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "identity.fxaccounts.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.safebrowsing.malware.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.safebrowsing.phishing.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.safebrowsing.downloads.remote.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.startup.page": {
+        "Value": 3,
+        "Status": "default"
+      },
+      "browser.startup.homepage": {
+        "Value": "about:newtab",
+        "Status": "default"
+      },
+      "browser.newtabpage.enabled": {
+        "Value": true,
+        "Status": "default"
+      },
+      "termsofuse.bypassNotification": {
+        "Value": true,
+        "Status": "default"
+      },
+      "termsofuse.acceptedVersion": {
+        "Value": "9999.0",
+        "Status": "default"
+      },
+      "datareporting.policy.dataSubmissionPolicyBypassNotification": {
+        "Value": true,
+        "Status": "default"
+      },
+      "browser.tabs.inTitlebar": {
+        "Value": 0,
+        "Status": "default"
+      }
+    },
+    "Bookmarks": [
+      {
+        "Title": "乾羽官网 qy69.cn",
+        "URL": "https://qy69.cn",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "蒙阴乾羽网络科技有限公司",
+        "URL": "https://qy69.cn",
+        "Placement": "toolbar"
+      }
+    ],
+    "ExtensionSettings": {
+      "qianyu-theme@qy69.cn": {
+        "installation_mode": "force_installed",
+        "install_url": "file:///usr/lib/firefox/distribution/extensions/qianyu-theme%40qy69.cn.xpi"
+      }
+    }
+  }
+}

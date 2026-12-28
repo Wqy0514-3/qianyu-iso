@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=qianyu 首次登录主题初始化
+Comment=应用 Win11 风格主题、壁纸、输入法与环境变量默认值（仅首次运行）
+Exec=/usr/lib/qianyu/qianyu-firstlogin.sh
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

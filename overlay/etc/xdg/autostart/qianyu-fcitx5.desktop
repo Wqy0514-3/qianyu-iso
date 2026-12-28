@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fcitx 5 输入法
+Name[en]=Fcitx 5
+Comment=开机自动启动 Fcitx5 开源中文输入法
+Exec=fcitx5 -d
+Icon=fcitx
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications
+OnlyShowIn=KDE;GNOME;XFCE;MATE;Cinnamon;

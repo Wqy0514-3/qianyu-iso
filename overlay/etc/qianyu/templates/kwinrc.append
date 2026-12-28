@@ -1,0 +1,15 @@
+[org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+BorderSize=Normal
+ButtonsOnLeft=M
+
+[Plugins]
+blurEnabled=true
+contrastEnabled=true
+kwin4_effect_translucencyEnabled=true
+
+[Windows]
+Placement=Centered
+TitlebarButtonsOnLeft=M
+TitlebarButtonsOnRight=HSIAX

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=qianyu 现代可爱简约
+Comment=qianyu 定制主题：马卡龙粉紫渐变、云朵泡泡壁纸、圆角悬浮居中任务栏 · 蒙阴乾羽网络科技有限公司
+Encoding=UTF-8
+Type=Service
+X-KDE-ServiceTypes=Plasma/LookAndFeel
+X-KDE-PluginInfo-Author=蒙阴乾羽网络科技有限公司
+X-KDE-PluginInfo-Email=qy@qycn.cc
+X-KDE-PluginInfo-License=GPLv2+
+X-KDE-PluginInfo-Name=org.qianyu.win11
+X-KDE-PluginInfo-Version=1.1
+X-KDE-PluginInfo-Website=https://qy69.cn

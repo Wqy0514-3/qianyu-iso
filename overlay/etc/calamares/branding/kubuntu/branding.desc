@@ -1,0 +1,29 @@
+---
+componentName: kubuntu
+
+windowExpanding:    fullscreen
+
+strings:
+    productName:         qianyu
+    shortProductName:    qianyu
+    version:             1.1 LTS
+    shortVersion:        qianyu-1.1
+    versionedName:       qianyu
+    shortVersionedName:  qianyu 1.1 LTS
+    bootloaderEntryName: qianyu
+    productUrl:          https://qy69.cn/
+    supportUrl:          https://qy69.cn/
+
+images:
+    productLogo:         "qianyu-logo.svg"
+    productIcon:         "qianyu-logo.svg"
+    productWelcome:      "welcome.png"
+
+
+
+slideshow: "show.qml"
+
+style:
+   SidebarBackground:    "#0b3a66"
+   SidebarText:          "#FFFFFF"
+   SidebarTextCurrent:   "#0068C8"

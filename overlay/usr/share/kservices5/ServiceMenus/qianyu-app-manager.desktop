@@ -1,0 +1,27 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=application/x-desktop;
+Actions=qyOpen;qyUninstall;qyPermissions;qyDir;
+X-KDE-Priority=TopLevel
+X-KDE-Submenu=乾羽应用管理
+
+[Desktop Action qyOpen]
+Name=打开应用
+Icon=media-playback-start
+Exec=/usr/bin/qianyu shortcut open %f
+
+[Desktop Action qyUninstall]
+Name=卸载应用
+Icon=edit-delete
+Exec=/usr/bin/qianyu shortcut uninstall %f
+
+[Desktop Action qyPermissions]
+Name=权限管理
+Icon=security-high
+Exec=/usr/bin/qianyu shortcut permissions %f
+
+[Desktop Action qyDir]
+Name=打开安装目录
+Icon=folder-open
+Exec=/usr/bin/qianyu shortcut dir %f

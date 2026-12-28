@@ -1,0 +1,40 @@
+# qianyu 1.1 LTS Plymouth 启动画面（现代可爱简约：马卡龙粉紫背景 + 品牌横幅 + 三点呼吸动画）
+# 出品：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
+
+Window.SetBackgroundTopColor(0.999, 0.976, 0.988);
+Window.SetBackgroundBottomColor(0.925, 0.902, 0.984);
+
+banner = Image("banner.png");
+bs = Sprite(banner);
+bs.SetX(Math.Int(Window.GetWidth() / 2 - banner.GetWidth() / 2));
+bs.SetY(Math.Int(Window.GetHeight() / 2 - banner.GetHeight() / 2 - 24));
+
+dot = Image("dot.png");
+d0 = Sprite(dot);
+d1 = Sprite(dot);
+d2 = Sprite(dot);
+cx = Math.Int(Window.GetWidth() / 2);
+cy = Math.Int(Window.GetHeight() / 2 + banner.GetHeight() / 2 + 20);
+d0.SetX(cx - 30 - Math.Int(dot.GetWidth() / 2));
+d1.SetX(cx - Math.Int(dot.GetWidth() / 2));
+d2.SetX(cx + 30 - Math.Int(dot.GetWidth() / 2));
+d0.SetY(cy);
+d1.SetY(cy);
+d2.SetY(cy);
+d0.SetOpacity(0.9);
+d1.SetOpacity(0.6);
+d2.SetOpacity(0.3);
+
+tick = 0;
+fun refresh_callback()
+{
+    tick = tick + 1;
+    s0 = Math.Sin(tick / 14.0) * 0.5 + 0.5;
+    s1 = Math.Sin(tick / 14.0 - 2.0944) * 0.5 + 0.5;
+    s2 = Math.Sin(tick / 14.0 - 4.1888) * 0.5 + 0.5;
+    d0.SetOpacity(0.25 + 0.75 * s0);
+    d1.SetOpacity(0.25 + 0.75 * s1);
+    d2.SetOpacity(0.25 + 0.75 * s2);
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);

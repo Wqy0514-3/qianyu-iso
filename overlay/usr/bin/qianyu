@@ -1,0 +1,238 @@
+#!/bin/bash
+# qianyu 系统管理入口（模块化设计，每个功能对应 /etc/qianyu/modules/ 下的独立模块）
+# 出品：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
+set -u
+
+[ -r /etc/qianyu/qianyu.conf ] && . /etc/qianyu/qianyu.conf
+: "${QIANYU_VERSION:=1.1}"
+: "${QIANYU_VENDOR:=蒙阴乾羽网络科技有限公司}"
+: "${QIANYU_EMAIL:=qy@qycn.cc}"
+: "${QIANYU_WEBSITE:=https://qy69.cn}"
+: "${QIANYU_MODULE_DIR:=/etc/qianyu/modules}"
+: "${QIANYU_STATE_DIR:=/var/lib/qianyu}"
+: "${QIANYU_DOCS_DIR:=/usr/share/qianyu/docs}"
+
+USER_ENV_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"
+USER_ENV_FILE="$USER_ENV_DIR/qianyu.conf"
+SYS_ENV_FILE="/etc/environment.d/90-qianyu.conf"
+
+c_cyan=$'\033[36m'; c_green=$'\033[32m'; c_yellow=$'\033[33m'; c_reset=$'\033[0m'
+[ -t 1 ] || { c_cyan=""; c_green=""; c_yellow=""; c_reset=""; }
+
+usage() {
+  cat <<EOF
+${c_cyan}qianyu 系统工具${c_reset}  v${QIANYU_VERSION}  (${QIANYU_VENDOR} · ${QIANYU_WEBSITE})
+
+用法: qianyu <命令> [参数]
+
+  info                     显示系统与公司信息
+  docs [文档名]            列出或阅读系统手册（SYSTEM / TUTORIAL / MODULES / AGENT-GUIDE）
+  doctor                   系统自检：检查命令、火狐、Wine、APK、输入法、环境变量、密码策略、驱动、打印
+  module list              列出全部功能模块及启用状态
+  module status <模块>     查看某模块状态
+  module apply <模块>      重新应用某模块配置（如 50-desktop-theme）
+  env list                 列出已设置的环境变量
+  env set KEY VALUE        设置当前用户环境变量（--system 写入系统级，需 sudo）
+  env unset KEY            删除环境变量（--system 删除系统级）
+  env shell                输出当前 qianyu 环境变量的 export 语句
+  im get | im set <方案>   查看/切换中文输入法：rime(默认) / pinyin / ibus-rime / ibus-pinyin / none
+  exe <程序.exe> [参数]    用 Wine 运行 Windows 轻量 exe 程序
+  apk status               查看安卓(APK)运行环境 Waydroid 状态
+  apk init                 初始化 Waydroid 安卓系统（镜像已内置，无需联网）
+  apk install <应用.apk>   安装 APK 应用到 Waydroid
+  password-policy [open|strict|status]
+                           查看或切换密码策略：open=日常操作不强制密码(默认)；strict=需要密码
+  version                  显示版本
+  help                     显示本帮助
+
+文档目录: $QIANYU_DOCS_DIR
+EOF
+}
+
+cmd_info() {
+  echo "${c_cyan}qianyu ${QIANYU_VERSION} LTS${c_reset}  ·  基于 Ubuntu 24.04 LTS"
+  echo "出品单位 : ${QIANYU_VENDOR}"
+  echo "联系邮箱 : ${QIANYU_EMAIL}"
+  echo "官方网站 : ${QIANYU_WEBSITE}"
+  echo "内核版本 : $(uname -r)"
+  echo "系统架构 : $(uname -m)"
+  echo "桌面环境 : KDE Plasma（现代可爱简约 · Win11 风格布局）"
+  echo "预装组件 : Firefox 浏览器 / Wine (exe) / Waydroid (apk，内置离线安卓镜像) / Fcitx5+Rime 开源输入法 / Linux 命令"
+  echo "系统文档 : $QIANYU_DOCS_DIR/SYSTEM.md"
+  echo "中文手册 : $QIANYU_DOCS_DIR/manual.html"
+  echo "使用教程 : $QIANYU_DOCS_DIR/TUTORIAL.md"
+  echo "Agent入口: /etc/qianyu/AGENTS.md"
+}
+
+cmd_docs() {
+  local docs_dir="/usr/share/doc/qianyu"
+  [ -d "$QIANYU_DOCS_DIR" ] && docs_dir="$QIANYU_DOCS_DIR"
+  if [ $# -eq 0 ]; then
+    echo "qianyu 系统手册目录: $docs_dir"
+    ls -1 "$docs_dir" 2>/dev/null | sed 's/^/  - /'
+    echo "示例: qianyu docs TUTORIAL"
+    return 0
+  fi
+  local name="$1"
+  local file=""
+  for f in "$docs_dir/$name" "$docs_dir/$name.md" "$docs_dir/$(echo "$name" | tr '[:lower:]' '[:upper:]').md"; do
+    [ -f "$f" ] && { file="$f"; break; }
+  done
+  if [ -z "$file" ]; then echo "未找到文档: $name（可用：ls $docs_dir）" >&2; return 1; fi
+  if command -v less >/dev/null 2>&1 && [ -t 1 ]; then less -R "$file"; else cat "$file"; fi
+}
+
+cmd_module() {
+  local sub="${1:-list}"
+  case "$sub" in
+    list)
+      echo "qianyu 功能模块（$QIANYU_MODULE_DIR）:"
+      for m in "$QIANYU_MODULE_DIR"/*.sh; do
+        [ -f "$m" ] || continue
+        local base id desc state
+        base="$(basename "$m" .sh)"
+        desc="$(sed -n 's/^# DESCRIPTION: *//p' "$m" | head -1)"
+        state="$("$m" status 2>/dev/null | head -1)"
+        printf "  %-24s %s\n      %s\n" "$base" "${state:-未知}" "$desc"
+      done ;;
+    status)
+      shift || true
+      local name="${1:-}" m=""
+      [ -n "$name" ] || { echo "用法: qianyu module status <名称>" >&2; return 2; }
+      for m in "$QIANYU_MODULE_DIR/$name" "$QIANYU_MODULE_DIR/$name.sh" "$QIANYU_MODULE_DIR"/*-"$name".sh; do
+        [ -f "$m" ] && break
+        m=""
+      done
+      [ -n "$m" ] || { echo "未找到模块: $name" >&2; return 1; }
+      bash "$m" status ;;
+    apply)
+      shift || true
+      local found=""
+      for m in "$QIANYU_MODULE_DIR/$1" "$QIANYU_MODULE_DIR/$1.sh" "$QIANYU_MODULE_DIR"/*-"$1".sh; do
+        [ -f "$m" ] && { found="$m"; break; }
+      done
+      [ -n "$found" ] || { echo "未找到模块: ${1:-}" >&2; return 1; }
+      case "$found" in
+        *10-password-policy*) if [ "$(id -u)" -eq 0 ]; then bash "$found" apply; else sudo bash "$found" apply; fi ;;
+        *) bash "$found" apply ;;
+      esac ;;
+    *) echo "用法: qianyu module list|status <名称>|apply <名称>" >&2; return 2 ;;
+  esac
+}
+
+cmd_env() {
+  local sub="${1:-list}"; shift || true
+  case "$sub" in
+    list)
+      echo "[用户级] $USER_ENV_FILE"
+      [ -f "$USER_ENV_FILE" ] && grep -v '^\s*#' "$USER_ENV_FILE" | grep -v '^\s*$' | sed 's/^/  /' || echo "  (空)"
+      echo "[系统级] $SYS_ENV_FILE"
+      [ -r "$SYS_ENV_FILE" ] && grep -v '^\s*#' "$SYS_ENV_FILE" | grep -v '^\s*$' | sed 's/^/  /' || echo "  (空/无权限读取)" ;;
+    set)
+      local system=0 key="" val=""
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --system) system=1 ;;
+          *=*) key="${1%%=*}"; val="${1#*=}" ;;
+          *) if [ -z "$key" ]; then key="$1"; else val="${val:+$val }$1"; fi ;;
+        esac
+        shift
+      done
+      if [ -z "$key" ] || ! [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+        echo "用法: qianyu env set [--system] KEY VALUE  （KEY 只能包含字母、数字、下划线且不以数字开头）" >&2; return 2
+      fi
+      local file="$USER_ENV_FILE"
+      if [ "$system" -eq 1 ]; then
+        file="$SYS_ENV_FILE"
+        [ "$(id -u)" -eq 0 ] || { echo "系统级变量需要 root：sudo qianyu env set --system $key $val" >&2; return 1; }
+      fi
+      mkdir -p "$(dirname "$file")"
+      touch "$file"
+      if grep -q "^${key}=" "$file"; then
+        sed -i "s|^${key}=.*|${key}=${val}|" "$file"
+      else
+        printf '%s=%s\n' "$key" "$val" >> "$file"
+      fi
+      echo "已设置 ${key}=${val}  ->  $file"
+      echo "重新登录桌面或新开终端后生效；当前终端可执行: export ${key}='${val}'" ;;
+    unset)
+      local system=0 key=""
+      while [ $# -gt 0 ]; do
+        case "$1" in --system) system=1 ;; *) key="$1" ;; esac; shift
+      done
+      [ -n "$key" ] || { echo "用法: qianyu env unset [--system] KEY" >&2; return 2; }
+      local file="$USER_ENV_FILE"
+      if [ "$system" -eq 1 ]; then
+        file="$SYS_ENV_FILE"; [ "$(id -u)" -eq 0 ] || { echo "系统级变量需要 root" >&2; return 1; }
+      fi
+      [ -f "$file" ] && sed -i "/^${key}=/d" "$file"
+      echo "已删除环境变量 ${key}（$file）" ;;
+    shell)
+      for f in "$SYS_ENV_FILE" "$USER_ENV_FILE"; do
+        [ -r "$f" ] && grep -v '^\s*#' "$f" | grep -v '^\s*$' | while IFS='=' read -r k v; do
+          printf 'export %s=%q\n' "$k" "$v"
+        done
+      done ;;
+    *) echo "用法: qianyu env list|set KEY VALUE [--system]|unset KEY|shell" >&2; return 2 ;;
+  esac
+}
+
+cmd_im() {
+  local mod="$QIANYU_MODULE_DIR/20-input-method.sh"
+  bash "$mod" "${1:-get}" "${2:-}"
+}
+
+cmd_exe() {
+  local mod="$QIANYU_MODULE_DIR/30-wine-exe.sh"
+  bash "$mod" run "$@"
+}
+
+cmd_apk() {
+  local mod="$QIANYU_MODULE_DIR/40-waydroid-apk.sh"
+  bash "$mod" "${1:-status}" "${2:-}"
+}
+
+cmd_password_policy() {
+  local mod="$QIANYU_MODULE_DIR/10-password-policy.sh"
+  bash "$mod" "${1:-status}"
+}
+
+cmd_doctor() {
+  local ok=0 warn=0
+  check() { # name command
+    if eval "$2" >/dev/null 2>&1; then printf "  [${c_green}通过${c_reset}] %s\n" "$1"; ok=$((ok+1)); else printf "  [${c_yellow}注意${c_reset}] %s\n" "$1"; warn=$((warn+1)); fi
+  }
+  echo "${c_cyan}qianyu doctor 系统自检${c_reset}"
+  check "Linux 命令 (bash/coreutils)" "command -v bash && command -v ls && command -v apt"
+  check "Firefox 浏览器已安装" "command -v firefox"
+  check "Wine (exe 运行环境) 已安装" "command -v wine || command -v wine64"
+  check "Fcitx5 + Rime 中文输入法已安装" "command -v fcitx5 && dpkg -s fcitx5-rime"
+  check "Waydroid (apk 运行环境) 已安装" "command -v waydroid"
+  check "binder 内核模块可用" "modinfo binder_linux || lsmod | grep -q binder"
+  check "系统介绍文档可读" "test -r /usr/share/qianyu/docs/SYSTEM.md"
+  check "中文图文手册可读" "test -r /usr/share/qianyu/docs/manual.html"
+  check "Agent 入口文档可读" "test -r /etc/qianyu/AGENTS.md"
+  check "环境变量目录存在 (~/.config/environment.d)" "test -d $HOME/.config/environment.d || mkdir -p $HOME/.config/environment.d"
+  check "桌面为 KDE Plasma (Win11 风格)" "test -f /usr/share/plasma/look-and-feel/org.qianyu.win11/metadata.json"
+  check "密码策略: open（日常操作不强制密码）" "test -f /etc/sudoers.d/90-qianyu-nopasswd"
+  check "硬件驱动与固件已内置 (linux-firmware/bluez/libinput/微码)" "dpkg -s linux-firmware bluez libinput-tools xserver-xorg-input-libinput wireless-regdb"
+  check "打印与扫描已预装 (CUPS/全套驱动/SANE)" "dpkg -s cups printer-driver-all print-manager sane-utils"
+  local mod="$QIANYU_MODULE_DIR/40-waydroid-apk.sh"
+  echo "  Waydroid 状态: $(bash "$mod" brief 2>/dev/null)"
+  echo "自检完成：通过 $ok 项，需注意 $warn 项。"
+}
+
+case "${1:-help}" in
+  info|welcome|about) cmd_info ;;
+  docs) shift; cmd_docs "$@" ;;
+  module) shift; cmd_module "$@" ;;
+  env) shift; cmd_env "$@" ;;
+  im) shift; cmd_im "$@" ;;
+  exe) shift; cmd_exe "$@" ;;
+  apk) shift; cmd_apk "$@" ;;
+  password-policy) shift; cmd_password_policy "$@" ;;
+  doctor) cmd_doctor ;;
+  version|--version|-v) echo "qianyu ${QIANYU_VERSION} LTS · ${QIANYU_VENDOR} · ${QIANYU_WEBSITE}" ;;
+  help|--help|-h) usage ;;
+  *) echo "未知命令: $1" >&2; usage; exit 2 ;;
+esac

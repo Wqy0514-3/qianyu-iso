@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=安装 Windows 程序（exe）
+Name[en]=Install Windows program (exe)
+Comment=双击 .exe 快速安装（Wine 独立环境）并自动创建桌面快捷方式
+Exec=/usr/bin/qianyu exe install %f
+Icon=wine
+Terminal=false
+NoDisplay=true
+Categories=Utility;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/vnd.microsoft.portable-executable;

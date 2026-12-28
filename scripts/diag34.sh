@@ -1,0 +1,6 @@
+R=/root/qianyu-build/rootfs
+echo "== images copied =="; ls -la $R/usr/share/waydroid-extra/images/ 2>/dev/null
+echo "== version 1.0 refs =="
+grep -rIl "1\.0" $R/etc/os-release $R/etc/lsb-release $R/etc/issue $R/etc/issue.net $R/etc/motd $R/etc/qianyu $R/etc/calamares/branding $R/etc/skel $R/usr/bin/qianyu $R/usr/lib/qianyu $R/usr/share/qianyu $R/usr/share/plymouth/themes/qianyu $R/usr/share/plasma/look-and-feel/org.qianyu.win11 $R/usr/share/wallpapers/qianyu $R/usr/share/color-schemes/qianyu.colors 2>/dev/null
+echo "== details =="
+grep -rIn "1\.0" $R/etc/os-release $R/etc/lsb-release $R/etc/issue $R/etc/issue.net $R/etc/motd $R/etc/qianyu $R/etc/calamares/branding $R/etc/skel $R/usr/bin/qianyu $R/usr/lib/qianyu $R/usr/share/qianyu $R/usr/share/plymouth/themes/qianyu $R/usr/share/plasma/look-and-feel/org.qianyu.win11/*.json $R/usr/share/plasma/look-and-feel/org.qianyu.win11/metadata.desktop $R/usr/share/plasma/look-and-feel/org.qianyu.win11/contents/splash/Splash.qml $R/usr/share/wallpapers/qianyu/metadata.json 2>/dev/null | grep -v 'Binary' | head -80

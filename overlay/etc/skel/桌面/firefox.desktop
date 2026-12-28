@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox 浏览器
+Name[en]=Firefox
+Comment=使用 Firefox 浏览网页
+Exec=firefox %u
+Icon=firefox
+Terminal=false
+Categories=Network;WebBrowser;
+StartupNotify=true

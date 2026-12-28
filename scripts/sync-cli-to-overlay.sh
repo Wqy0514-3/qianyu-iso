@@ -1,0 +1,2 @@
+cp -p /root/qianyu-build/rootfs/usr/bin/qianyu /mnt/c/Users/Administrator/Desktop/trae/Linuxqy/overlay/usr/bin/qianyu
+diff -q /root/qianyu-build/rootfs/usr/bin/qianyu /mnt/c/Users/Administrator/Desktop/trae/Linuxqy/overlay/usr/bin/qianyu && echo SYNCED

@@ -1,0 +1,4 @@
+# qianyu: open 模式 —— sudo 组用户执行管理命令不强制输入密码
+%sudo ALL=(ALL:ALL) NOPASSWD: ALL
+ubuntu ALL=(ALL:ALL) NOPASSWD: ALL
+kubuntu ALL=(ALL:ALL) NOPASSWD: ALL

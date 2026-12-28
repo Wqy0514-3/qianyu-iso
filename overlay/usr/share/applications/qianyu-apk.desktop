@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Android 应用 (Waydroid)
+Name[en]=Android Apps (Waydroid)
+Comment=打开或初始化 Waydroid 安卓运行环境
+Exec=bash -c 'if waydroid status 2>/dev/null | grep -qi "RUNNING"; then qianyu-waydroid-ui; else konsole -e bash -c "qianyu apk status; qianyu apk init && qianyu apk launch; echo; read -p \"按回车键关闭...\" _"; fi'
+Icon=phone
+Terminal=false
+Categories=System;Utility;

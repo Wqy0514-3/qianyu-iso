@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=安装 APK 应用
+Name[en]=Install APK
+Comment=双击 .apk 文件即可安装安卓应用并自动创建桌面快捷方式
+Exec=/usr/bin/qianyu apk install %f
+Icon=phone
+Terminal=true
+Categories=System;Utility;
+MimeType=application/vnd.android.package-archive;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=qianyu 系统手册
+Name[en]=qianyu Manual
+Comment=阅读 qianyu 中文图文系统介绍与使用教程（蒙阴乾羽网络科技有限公司）
+Exec=xdg-open /usr/share/qianyu/docs/manual.html
+Icon=help-contents
+Terminal=false
+Categories=System;Documentation;

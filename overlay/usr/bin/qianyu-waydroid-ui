@@ -1,0 +1,35 @@
+#!/bin/bash
+# qianyu: 启动 Waydroid 安卓界面
+# - 若当前是 Wayland 会话：直接显示
+# - 若当前是 X11 会话（Kubuntu 24.04 默认）：通过嵌套 Wayland 合成器（weston/cage）窗口显示
+set -u
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+mkdir -p "$XDG_RUNTIME_DIR"
+
+if [ "${XDG_SESSION_TYPE:-x11}" = "wayland" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+  exec waydroid show-full-ui
+fi
+
+SOCK="wayland-qianyu"
+log="/tmp/qianyu-waydroid-ui.log"
+: > "$log"
+
+# 在 X11 上开一个嵌套 Wayland 会话（weston x11 后端）
+if ls /usr/lib/x86_64-linux-gnu/libweston-*/x11-backend.so >/dev/null 2>&1; then
+  (weston --backend=x11-backend.so --shell=kiosk --socket="$SOCK" --width=1280 --height=800 --idle-time=0 >>"$log" 2>&1 &)
+  sleep 2
+  WAYLAND_DISPLAY="$SOCK" waydroid show-full-ui >>"$log" 2>&1
+  rc=$?
+elif command -v cage >/dev/null 2>&1; then
+  WAYLAND_DISPLAY="$SOCK" bash -c "(cage -s --socket $SOCK -- waydroid show-full-ui >>$log 2>&1 &)" ; sleep 2
+  WAYLAND_DISPLAY="$SOCK" waydroid show-full-ui >>"$log" 2>&1
+  rc=$?
+else
+  echo "未找到嵌套 Wayland 合成器（weston/cage）。请安装: sudo apt install weston" >&2
+  exit 1
+fi
+if [ $rc -ne 0 ]; then
+  echo "Waydroid 界面启动失败，日志: $log" >&2
+  tail -15 "$log" >&2
+  exit $rc
+fi

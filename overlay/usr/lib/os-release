@@ -1,0 +1,16 @@
+PRETTY_NAME="qianyu 1.1 LTS"
+NAME="qianyu"
+VERSION_ID="1.1"
+VERSION="1.1 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=qianyu
+ID_LIKE=ubuntu debian
+HOME_URL="https://qy69.cn"
+SUPPORT_URL="https://qy69.cn"
+BUG_REPORT_URL="mailto:qy@qycn.cc"
+PRIVACY_POLICY_URL="https://qy69.cn"
+UBUNTU_CODENAME=noble
+LOGO=qianyu
+VENDOR_NAME="蒙阴乾羽网络科技有限公司"
+VENDOR_EMAIL="qy@qycn.cc"
+VENDOR_URL="https://qy69.cn"

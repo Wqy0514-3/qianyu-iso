@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{"Email": "qy@qycn.cc", "Name": "蒙阴乾羽网络科技有限公司"}],
+        "Category": "",
+        "Description": "qianyu 现代可爱简约桌面（马卡龙粉紫渐变、云朵泡泡壁纸、圆角、悬浮居中任务栏、玫瑰粉强调色）",
+        "Id": "org.qianyu.win11",
+        "License": "GPLv2+",
+        "Name": "qianyu 现代可爱简约",
+        "ServiceTypes": ["Plasma/LookAndFeel"],
+        "Version": "1.1",
+        "Website": "https://qy69.cn"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;Logout;Lock;Suspend;Shutdown;Hibernate;",
+    "X-Plasma-API": "5.0"
+}

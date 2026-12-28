@@ -1,0 +1,14 @@
+██████╗ ██╗ █████╗ ███╗   ██╗██╗   ██╗██╗   ██╗
+ ██╔═══██╗██║██╔══██╗████╗  ██║╚██╗ ██╔╝╚██╗ ██╔╝
+ ██║   ██║██║███████║██╔██╗ ██║ ╚████╔╝  ╚████╔╝
+ ╚██████╔╝██║██║  ██║██║ ╚████║  ╚██╔╝    ╚██╔╝
+  ╚═════╝ ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝      ╚═╝
+
+  qianyu 1.1 LTS  ·  基于 Ubuntu 24.04 LTS 内核的桌面操作系统
+  出品：蒙阴乾羽网络科技有限公司
+  邮箱：qy@qycn.cc    官网：https://qy69.cn
+
+  系统手册：/usr/share/qianyu/docs/SYSTEM.md
+  使用教程：/usr/share/qianyu/docs/TUTORIAL.md
+  Agent 入口：/etc/qianyu/AGENTS.md    （命令：qianyu docs / qianyu info / qianyu doctor）
+  自带 Linux 命令，预装 Firefox、Wine、Fcitx5 开源中文输入法，支持 deb / exe / apk。
