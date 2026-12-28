@@ -1,7 +1,16 @@
 #!/bin/sh
-# 登录后把 Plasma 配色方案设为 qianyu（粉色标题栏/高亮）。
-# 注意：plasma-apply-colorscheme 在“配置里已是 qianyu”时会直接返回而不刷新运行中的 KWin，
-# 因此先切到 BreezeLight 再切回 qianyu，确保标题栏/面板真正变成粉色。
+# 登录后应用 qianyu 主题：
+# 1) 配色方案（粉色标题栏/高亮）
+#    注意：plasma-apply-colorscheme 在“配置里已是 qianyu”时会直接返回而不刷新运行中的 KWin，
+#    因此先切到 BreezeLight 再切回 qianyu，确保窗口标题栏/面板真正变成粉色。
+# 2) 桌面壁纸（马卡龙粉紫渐变）
 plasma-apply-colorscheme BreezeLight >/dev/null 2>&1 || true
 sleep 1
 plasma-apply-colorscheme qianyu >/dev/null 2>&1 || true
+
+WALLPAPER="/usr/share/wallpapers/qianyu/contents/images/qianyu-wallpaper.png"
+if [ -f "$WALLPAPER" ] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+  # 等面板/桌面加载完成再设置，避免被 Look&Feel 默认值覆盖
+  ( sleep 3; plasma-apply-wallpaperimage "$WALLPAPER" >/dev/null 2>&1 || true ) &
+fi
+exit 0
