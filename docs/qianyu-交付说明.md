@@ -133,3 +133,14 @@ bash scripts/build-in-wsl.sh mkiso    # 生成 ISO（约 1 分钟，含 -iso-lev
 - SHA256：`B408A16939D19B9D8909EE3444D5A43D9035DD3CCF651E5DC9A5E0C50574E93C`
 
 校验命令（Windows PowerShell）：`Get-FileHash .\qianyu-1.1-amd64.iso -Algorithm SHA256`
+---
+
+## 追加修订（2026-12-28 12:12，R12–R14）
+- **删除「用户反馈」**：移除 KDE 系统设置中的「用户反馈」模块（kcm_feedback 桌面项、插件、配置包），系统设置里不再出现。
+- **「关于此系统」重做**：替换为 qianyu 自研页面（马卡龙粉紫卡片风格），展示：qianyu 1.1 LTS、蒙阴乾羽网络科技有限公司、qy@qycn.cc、https://qy69.cn、开源仓库（GitHub/Gitee）、Ubuntu 24.04 LTS + KDE Plasma 5.27、内核版本、架构、预装组件、隐私说明；提供「访问官网 / 发送邮件 / 打开系统手册 / 复制系统信息」按钮。
+- **APK 双击安装 + 右键管理**：双击 .apk → 终端显示安装进度 → 安装到 Waydroid 并自动在桌面创建快捷方式；右键快捷方式（及 Dolphin 右键「乾羽应用管理」子菜单）→ 打开应用 / 卸载应用（带确认）/ 权限管理（kdialog 勾选存储、相机、麦克风、位置、联系人、电话、短信、日历、通知、蓝牙等权限，pm grant/revoke 生效）。
+- **EXE 双击快速安装 + 右键卸载**：双击 .exe → 独立 WINEPREFIX 安装 → 自动识别开始菜单/桌面快捷方式或 Program Files 主程序 → 生成桌面快捷方式；右键 → 打开应用 / 卸载应用（优先运行自带 uninstall 程序，再清理 Wine 环境与快捷方式）/ 打开安装目录。
+- **界面清晰度**：系统字体 10pt → 11pt，最小可读字体 8pt → 9pt，开启 Xft 抗锯齿 + hintslight 微调渲染，GTK 字体同步 11pt。
+- **Rust 与性能**：本环境未能安装 Rust 工具链（apt 源拉取超时），本轮未交付 Rust 组件；内核 / KDE Plasma 未作重写（重写会破坏驱动兼容与现有应用生态）。
+- 新镜像：qianyu-1.1-amd64.iso，5,729,746,944 字节，SHA256 1B69E02655ECDAAF6486D5D3E7BA671126A88375BFA4D8A38E25AB0790FA79B3。
+- 开源地址：https://github.com/Wqy0514-3/qianyu · https://gitee.com/qywangluokeji/qianyu
