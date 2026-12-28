@@ -1,4 +1,4 @@
-# qianyu（乾羽）1.1 LTS
+# qianyu-iso · qianyu（乾羽）1.1 LTS
 
 > 现代 · 可爱 · 简约的中文 Linux 桌面发行版
 > 出品：**蒙阴乾羽网络科技有限公司** · 邮箱：qy@qycn.cc · 官网：https://qy69.cn
