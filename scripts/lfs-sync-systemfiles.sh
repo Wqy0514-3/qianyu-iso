@@ -5,7 +5,10 @@ SRC=/mnt/c/Users/Administrator/Desktop/trae/Linuxqy/system-files
 LFS=/root/qianyu-lfs/lfs
 cp -a "$SRC"/. "$LFS"/
 find "$LFS/usr/share/qianyu" "$LFS/etc/qianyu" -type f -exec sed -i 's/\r$//' {} + 2>/dev/null || true
-for f in "$LFS/usr/bin/qianyu" "$LFS/usr/bin/qianyu-help" "$LFS/usr/bin/qianyu-status" "$LFS/usr/bin/qianyu-session"; do
+for f in "$LFS/usr/bin/qianyu"*; do
+  [ -f "$f" ] || continue
+  # 自研 Rust 二进制（ELF）只赋权，不做换行转换，避免破坏可执行文件
+  if head -c 4 "$f" | grep -q ELF; then chmod 755 "$f"; continue; fi
   sed -i 's/\r$//' "$f"; chmod 755 "$f"
 done
 # 桌面配置/主题（去 CRLF；autostart 需可执行）

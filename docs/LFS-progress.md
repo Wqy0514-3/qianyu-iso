@@ -121,3 +121,30 @@
 ### 下一步
 - 自研桌面壳（Rust，宿主机 rustc 1.85.1 可交叉编 glibc 程序）：壁纸 + 面板/开始菜单 + 桌面图标（回收站/浏览器/文件管理器/终端，其余不默认）+ 中文右键菜单 + 浅色/深色主题切换
 - 终端模拟器、文件管理器、文本/图片查看、设置、应用安装器（DEB/APK/EXE）；Firefox（Wayland 原生）；fcitx5 + rime 中文输入法；Waydroid；Wine；linux-firmware
+### 阶段 5 续（2026-12-29）：Rust 自研桌面壳 qianyu-desktop 在虚拟机真实显示 ✅
+
+1. **自研桌面壳 desktop/qianyu-desktop（纯 Rust，零外部 crate 依赖，约 500KB）**：
+   - 手写 Wayland 线协议（UnixStream socket 直接收发：wl_display/wl_registry/wl_callback/wl_compositor/wl_region/wl_surface/wl_shm/wl_shm_pool/wl_buffer/wl_seat/wl_pointer/xdg_wm_base/zwlr_layer_shell_v1）
+   - 经 FFI 调用系统自带 cairo / pango / pangocairo / gobject / glib 绘制，字体 Noto Sans CJK SC
+   - 3 套壁纸（莓粉晨光 / 薄荷晴空 / 暮光葡萄，~/.config/qianyu/wallpaper 切换，qianyu-wallpaper-next 循环），右下角公司水印「qianyu 1.0.0 · 蒙阴乾羽网络科技有限公司」
+   - 桌面固定 4 图标：回收站 / 浏览器 / 文件管理器 / 终端（98×106 左列排布，input region 仅覆盖图标，其余穿透给 labwc 右键菜单）
+   - 顶部悬浮面板（layer top，高 52、圆角胶囊）：乾 logo + 开始、3 快捷圆图标、居中「YYYY年M月D日 星期X · HH:MM」、「中文」胶囊、电源按钮
+   - 开始菜单（layer overlay，336×510）：7 项（浏览器/文件管理器/终端/系统设置/使用手册/更改壁纸/回收站）+ 底部「重启电脑 / 关机」；电源按钮弹 200×136 电源菜单；全部中文，悬停高亮
+   - --preview <dir> 可在 chroot 内离线渲染验收图；--version 输出版本
+2. **构建方式**：scripts/build-desktop.sh（宿主机 rustc 1.85.1 + LFS 内 cairo/pango 库，-Wl,-rpath-link 解决 LFS libm 链接脚本问题；产物复制到 system-files/usr/bin/qianyu-desktop 与 $LFS/usr/bin/）；lfs-sync-systemfiles.sh 增加 ELF 判断，二进制只 chmod 755 不跑 sed
+3. **labwc 配置清理**：rc.xml 删掉错误的 windowSwitcher 字段；themerc 删 	itlebar.height、补 menu.width.max: 280；menu.xml 移除无效 Restart 动作
+4. **调试与根因（关键）**：
+   - 首次 VM 启动报「Wayland 合成器缺少 wl_compositor / wl_shm / wlr-layer-shell 能力」→ 补发 wl_display.get_registry(new_id=2)（opcode 1）
+   - 随后黑屏：日志 invalid arguments for wl_display#1.sync → 对照 libwayland wl_connection_demarshal 的 wl_map_reserve_new，确认**客户端对象 id 必须从 1 起连续分配，不能跳号**；原实现 next_id 从 4 开始跳过 3 导致服务端断开，改为从 3 起顺序分配后解决
+   - 顺带修复 wl_shm_pool.create_buffer 漏写 
+ew_id（应含 buffer_id 共 6 个 u32）
+5. **虚拟机验收**：
+   - 真实 VirtualBox 桌面成功显示（lfs-cache/vm-shot-s5-desktop7.png / m-shot-s5-desktop-final.png）：莓粉壁纸 + 4 个桌面图标 + 悬浮顶栏（开始/快捷图标/日期时间/中文/电源）+ 公司水印，全部中文
+   - 通过临时标记 /etc/qianyu/demo-menu → 环境变量 QIANYU_DEMO_MENU=1 验证层叠菜单在真实 Wayland overlay 层下可 configure 并渲染（m-shot-s5-desktop8.png：开始菜单 7 项 + 重启电脑/关机完整显示）；验证后已删除标记并重建干净镜像部署
+   - 调试日志已精简（仅保留启动/配置/切换壁纸/错误）；APP 日志 /var/log/qianyu/app.log
+6. **镜像构建**：lfs-image-build.sh 产出 raw（稀疏 16G，实占约 3.9G），转 VDI 挂到 VirtualBox qianyu VM
+
+### 下一步（阶段 5 续）
+- 补齐桌面壳引用的应用命令：qianyu-terminal（终端模拟器）、qianyu-files（文件管理器）、qianyu-browser（Firefox 入口）、qianyu-settings（外观/输入法/模块/环境变量/开源软件致谢页）、qianyu-help-gui（使用手册）
+- 接入 FireFox（Wayland 原生、中文搜索主页、恢复上次会话）、fcitx5+中文输入法、Waydroid（APK 双击安装 + 右键 打开/卸载/权限）、Wine（EXE 双击安装 + 右键卸载）、DEB 安装器
+- 桌面右键菜单全中文 + 现代可爱主题统一；linux-firmware 驱动；最终 ISO 与开源同步

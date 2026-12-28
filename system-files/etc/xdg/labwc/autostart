@@ -13,13 +13,19 @@ if [ -x /usr/bin/qianyu-inputd ]; then
   /usr/bin/qianyu-inputd >> "$LOG" 2>&1 &
 fi
 
-# 2) 壁纸
-if [ -x /usr/bin/qianyu-wallpaper ]; then
-  /usr/bin/qianyu-wallpaper >> "$LOG" 2>&1 &
+# 2) 壁纸 + 桌面图标 + 顶部面板 + 开始菜单（qianyu 自研桌面壳，Rust）
+if [ -x /usr/bin/qianyu-desktop ]; then
+  echo "[$(date '+%F %T')] 启动 qianyu-desktop 桌面壳" >> "$LOG"
+  # 调试用：存在 /etc/qianyu/demo-menu 时启动即展开开始菜单（默认不存在）
+  [ -f /etc/qianyu/demo-menu ] && export QIANYU_DEMO_MENU=1
+  /usr/bin/qianyu-desktop >> "$LOG" 2>&1 &
 fi
 
-# 3) 桌面壳（面板、开始菜单、桌面图标）
-if [ -x /usr/bin/qianyu-shell ]; then
+# 3) 兼容旧组件（存在才启动，避免重复）
+if [ -x /usr/bin/qianyu-wallpaper ] && [ ! -x /usr/bin/qianyu-desktop ]; then
+  /usr/bin/qianyu-wallpaper >> "$LOG" 2>&1 &
+fi
+if [ -x /usr/bin/qianyu-shell ] && [ ! -x /usr/bin/qianyu-desktop ]; then
   echo "[$(date '+%F %T')] 启动 qianyu 桌面壳" >> "$LOG"
   /usr/bin/qianyu-shell >> "$LOG" 2>&1 &
 fi

@@ -1,0 +1,15 @@
+#!/bin/sh
+# qianyu 1.0.0 切换桌面壁纸（莓粉晨光 / 薄荷晴空 / 暮光葡萄 循环）
+# 写入 ~/.config/qianyu/wallpaper 后，qianyu-desktop 会在 1 秒内自动读取并重绘。
+d="${HOME:-/root}/.config/qianyu"
+mkdir -p "$d"
+n=0
+[ -f "$d/wallpaper" ] && n=$(cat "$d/wallpaper" 2>/dev/null)
+case "$n" in ''|*[!0-9]*) n=0 ;; esac
+n=$(( (n + 1) % 3 ))
+printf '%s\n' "$n" > "$d/wallpaper"
+case "$n" in
+  0) echo "已切换壁纸：莓粉晨光" ;;
+  1) echo "已切换壁纸：薄荷晴空" ;;
+  *) echo "已切换壁纸：暮光葡萄" ;;
+esac

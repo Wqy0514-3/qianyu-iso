@@ -3,7 +3,6 @@
 cornerRadius: 12
 border.width: 1
 padding.height: 7
-titlebar.height: 38
 
 window.active.border.color: #F2A9C4
 window.inactive.border.color: #EADFE5
@@ -31,6 +30,7 @@ menu.item.height: 34
 menu.items.padding.x: 8
 menu.items.padding.y: 5
 menu.width.min: 210
+menu.width.max: 280
 menu.separator.color: #F3DCE7
 menu.separator.width: 1
 menu.title.bg.color: #FFE3EE
