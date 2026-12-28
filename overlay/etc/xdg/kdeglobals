@@ -1,8 +1,8 @@
 [General]
-ColorScheme=qianyu
 XftAntialias=true
 XftHintStyle=hintslight
 XftSubPixel=none
+ColorScheme=qianyu
 font=Noto Sans CJK SC,11,-1,5,50,0,0,0,0,0
 fixed=Noto Sans Mono CJK SC,10,-1,5,50,0,0,0,0,0
 menuFont=Noto Sans CJK SC,11,-1,5,50,0,0,0,0,0
