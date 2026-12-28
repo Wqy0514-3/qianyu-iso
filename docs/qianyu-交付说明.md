@@ -143,4 +143,4 @@ bash scripts/build-in-wsl.sh mkiso    # 生成 ISO（约 1 分钟，含 -iso-lev
 - **界面清晰度**：系统字体 10pt → 11pt，最小可读字体 8pt → 9pt，开启 Xft 抗锯齿 + hintslight 微调渲染，GTK 字体同步 11pt。
 - **Rust 与性能**：本环境未能安装 Rust 工具链（apt 源拉取超时），本轮未交付 Rust 组件；内核 / KDE Plasma 未作重写（重写会破坏驱动兼容与现有应用生态）。
 - 新镜像：qianyu-1.1-amd64.iso，5,729,746,944 字节，SHA256 1B69E02655ECDAAF6486D5D3E7BA671126A88375BFA4D8A38E25AB0790FA79B3。
-- 开源地址：https://github.com/Wqy0514-3/qianyu · https://gitee.com/qywangluokeji/qianyu
+- 开源地址：https://github.com/Wqy0514-3/qianyu-iso · https://gitee.com/qywangluokeji/qianyu-iso
