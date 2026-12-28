@@ -1,0 +1,5 @@
+[package]
+name = "qianyu-ui"
+version = "1.0.0"
+edition = "2021"
+description = "qianyu 1.0.0 自研界面基础库：手写 Wayland 线协议（xdg-shell + 键盘 + 指针）、cairo/pango 绘制辅助（零外部 crate 依赖）"

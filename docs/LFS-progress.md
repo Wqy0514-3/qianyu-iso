@@ -148,3 +148,21 @@ ew_id（应含 buffer_id 共 6 个 u32）
 - 补齐桌面壳引用的应用命令：qianyu-terminal（终端模拟器）、qianyu-files（文件管理器）、qianyu-browser（Firefox 入口）、qianyu-settings（外观/输入法/模块/环境变量/开源软件致谢页）、qianyu-help-gui（使用手册）
 - 接入 FireFox（Wayland 原生、中文搜索主页、恢复上次会话）、fcitx5+中文输入法、Waydroid（APK 双击安装 + 右键 打开/卸载/权限）、Wine（EXE 双击安装 + 右键卸载）、DEB 安装器
 - 桌面右键菜单全中文 + 现代可爱主题统一；linux-firmware 驱动；最终 ISO 与开源同步
+### 阶段 5 续（2026-12-29 第二轮）：自研界面基础库 qianyu-ui + 终端 qianyu-terminal ✅
+
+1. **共享界面基础库 `desktop/qianyu-ui`（零外部 crate，路径依赖复用）**：
+   - 扩展手写 Wayland 线协议：新增 **xdg-shell 顶层窗口**（xdg_wm_base → xdg_surface → xdg_toplevel）、**wl_seat 键盘**（wl_keyboard keymap 事件通过 recvmsg SCM_RIGHTS 取 fd；用 xkbcommon 解码 keysym / UTF-8 / Ctrl·Alt·Shift 修饰键，未收到映射时用 `xkb_keymap_new_from_names` 系统默认规则兜底）、指针滚轮（wl_pointer.axis）、xdg_toplevel states（最大化/激活）
+   - **现代可爱自绘标题栏**（高 46）：渐变应用图标 + 中文标题 + 版本 + 三颗圆按钮「最小化 — / 最大化 □ / 关闭 ×」（悬停高亮，关闭粉色圆底白叉）；标题栏拖动调用 `xdg_toplevel.move`，最大化/还原、最小化、关闭均由库统一处理；向 `zxdg_decoration_manager_v1` 申请客户端装饰（client-side），保证跨合成器外观一致
+   - 应用图标 `draw_app_icon`（terminal/files/settings/help/browser 五套矢量图标）；`wrap_lines` / `draw_scrollbar` / `clip_rrect` 等绘制辅助
+2. **自研终端 `desktop/qianyu-terminal`（395KB）**：
+   - 真实 PTY：`posix_openpt` + `grantpt` + `unlockpt` + `fork` + `setsid` + `TIOCSCTTY` + `execvp(/bin/bash -i)`，父进程用非阻塞 File 读写 master，窗口尺寸变化 `TIOCSWINSZ`
+   - 终端模型：UTF-8 增量解码、CJK 宽字符双列、自动换行/滚动、2000 行历史回滚（Shift+PageUp/PageDown 或鼠标滚轮）、CSI 光标定位（H/f/A/B/C/D/E/F/G/d）、清屏 J / 删行 K / 删字符 X、OSC 标题等转义序列吞掉、SGR 忽略
+   - 键盘：特殊键序列（退格/回车/Tab/Esc/方向键/Home/End/删除/插入/PgUp/PgDn）、Ctrl 组合键、普通 UTF-8 文本；`--preview <目录>` 生成界面预览 PNG；`--version`
+   - 外观：深葡萄夜主题（#2A1B29）+ 顶部莓粉淡晕 + 自绘标题栏 + 莓粉游标 + 右侧滚动条
+3. **构建**：`scripts/build-desktop.sh` 跳过库 crate `qianyu-ui`，RUSTFLAGS 增加 `libxkbcommon.so` 链接
+4. **虚拟机实测**（`lfs-cache/vm-shot-s5-term5/6.png`）：通过临时标记 `/etc/qianyu/demo-terminal` 在 autostart 自动拉起终端（验证后已删并重建干净镜像）；`VBoxManage controlvm keyboardputstring` 注入 `echo hello-qianyu` + 回车，终端内真实 PTY 回显并执行输出 `hello-qianyu`，新提示符与粉色游标正常 —— **窗口显示 + 键盘输入 + PTY + 渲染 全链路打通**
+5. 踩坑：labwc 下未走 xdg-decoration 时窗口无标题栏 ⇒ 改为客户端自绘标题栏并声明 client-side；`wl_keyboard.keymap` 读出的字符串末尾带 NUL 导致 `CString::new` 失败 ⇒ 去除 NUL 并加默认 keymap 兜底；`xkb_state_update_mask` 需 8 个参数
+
+### 下一步（阶段 5 续）
+- 基于 qianyu-ui 继续补齐：`qianyu-files`（文件管理器/回收站，--trash 模式）、`qianyu-settings`（外观/输入法/模块/环境变量/开源软件致谢）、`qianyu-help-gui`（使用手册）、`qianyu-browser`（Firefox 入口）
+- 接入 Firefox、fcitx5 中文输入法（可切换）、Waydroid（APK 双击安装+右键打开/卸载/权限）、Wine（EXE 双击安装+右键卸载）、DEB 安装器、桌面右键菜单全中文、linux-firmware、最终 ISO

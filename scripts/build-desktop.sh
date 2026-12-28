@@ -4,13 +4,14 @@
 set -eu
 ROOT=/mnt/c/Users/Administrator/Desktop/trae/Linuxqy
 L=/root/qianyu-lfs/lfs/usr/lib
-export RUSTFLAGS="-C link-arg=-Wl,-rpath-link=$L:/root/qianyu-lfs/lfs/lib -C link-arg=$L/libcairo.so -C link-arg=$L/libpango-1.0.so -C link-arg=$L/libpangocairo-1.0.so -C link-arg=$L/libgobject-2.0.so -C link-arg=$L/libglib-2.0.so"
+export RUSTFLAGS="-C link-arg=-Wl,-rpath-link=$L:/root/qianyu-lfs/lfs/lib -C link-arg=$L/libcairo.so -C link-arg=$L/libpango-1.0.so -C link-arg=$L/libpangocairo-1.0.so -C link-arg=$L/libgobject-2.0.so -C link-arg=$L/libglib-2.0.so -C link-arg=$L/libxkbcommon.so"
 export CARGO_TARGET_DIR=/root/qianyu-lfs/cargo-target
 list=("$@")
 if [ ${#list[@]} -eq 0 ]; then
   mapfile -t list < <(ls "$ROOT/desktop")
 fi
 for name in "${list[@]}"; do
+  if [ "$name" = "qianyu-ui" ]; then continue; fi
   echo "== 构建 $name =="
   (cd "$ROOT/desktop/$name" && cargo build --release 2>&1 | grep -E "^(error|warning: unused|warning: unreachable|    Finished)" | head -8 || true)
   out="$CARGO_TARGET_DIR/release/$name"
