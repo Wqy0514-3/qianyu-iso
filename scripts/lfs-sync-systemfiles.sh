@@ -1,0 +1,28 @@
+#!/bin/bash
+# 把 workspace\system-files 里的 qianyu 系统文件同步进 $LFS（并去 CRLF）
+set -eu
+SRC=/mnt/c/Users/Administrator/Desktop/trae/Linuxqy/system-files
+LFS=/root/qianyu-lfs/lfs
+cp -a "$SRC"/. "$LFS"/
+find "$LFS/usr/share/qianyu" "$LFS/etc/qianyu" -type f -exec sed -i 's/\r$//' {} + 2>/dev/null || true
+for f in "$LFS/usr/bin/qianyu" "$LFS/usr/bin/qianyu-help" "$LFS/usr/bin/qianyu-status"; do
+  sed -i 's/\r$//' "$f"; chmod 755 "$f"
+done
+# 规划模块占位（未启用）
+mkmod() { # 名称 描述
+  local d="$LFS/etc/qianyu/modules/$1"
+  mkdir -p "$d"
+  printf 'NAME=%s\nDESC=%s\nVERSION=1.0.0\n' "$1" "$2" > "$d/meta"
+}
+mkmod desktop "中文桌面环境与现代简约主题"
+mkmod browser "Firefox 火狐浏览器（中文搜索主页）"
+mkmod input "开源中文输入法"
+mkmod android "Waydroid 安卓应用环境（双击 APK 安装）"
+mkmod wine "Wine Windows 兼容层（双击 EXE 安装）"
+mkmod deb "DEB 软件包安装支持"
+mkmod env "环境变量管理"
+mkmod docs "系统介绍与使用教程"
+# 文档也放一份到模块里方便 agent 定位
+mkdir -p "$LFS/var/log/qianyu"
+echo "system-files 同步完成"
+ls -l "$LFS/usr/bin/qianyu"* "$LFS/usr/share/qianyu/docs/"

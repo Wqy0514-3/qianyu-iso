@@ -1,0 +1,5 @@
+#!/bin/bash
+# qianyu-status：一键查看系统状态与自检结果
+/usr/bin/qianyu status
+echo
+/usr/bin/qianyu doctor

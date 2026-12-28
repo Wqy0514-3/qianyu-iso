@@ -48,15 +48,21 @@
 - **补漏 `lfs-s4-kmod-inner.sh`**：第 8 章 8.49 `kmod-33` 之前漏排，补编并建立 `/usr/sbin/{modprobe,insmod,rmmod,modinfo,depmod}` 符号链接；随后**重编 systemd**（`systemctl --version` 已带 `+KMOD`、`+LIBFDISK`）
 - 验收：`$LFS` 约 3.1 GB、`/usr/bin` 685 个程序；`systemd 256 (256.4)`、`gcc 14.2.0`、`python3.12`、`openssl`、`grub-mkimage`、`kmod`、`vim` 就位
 
-## 阶段 4 收尾：第 9 章 systemd 基础配置 + 第 10 章内核（进行中）
-- `scripts/lfs-s4-ch9-inner.sh`（已执行 ✅ 17:57）：默认 DHCP 网络（`/etc/systemd/network/10-qianyu-dhcp.network`，同时启用 networkd/resolved；关闭 timesyncd 不对外发数据）、hostname `qianyu`、`/etc/hosts`、`Asia/Shanghai` + UTC 硬件时钟、`zh_CN.UTF-8` 默认中文、`/etc/profile`（加载 `/etc/qianyu/env.d/*.sh` 与 `~/.qianyu/env.sh` 环境变量）、inputrc、shells、tmpfiles.d、coredump MaxUse=5G、USB 模块顺序；`/etc/os-release`、`/etc/lsb-release`、`/etc/issue`、`/etc/motd`、`/etc/qianyu-release` 全部写入 qianyu 1.0.0 + 蒙阴乾羽网络科技有限公司信息（不出现 Ubuntu/LFS）
-- `scripts/lfs-s4-k10-inner.sh`：内核 **6.8.12**（`CONFIG_LOCALVERSION="-qianyu"`），以 x86_64 defconfig 为底追加：ext4/vfat/iso9660/squashfs/overlay/erofs/fuse 内置，AHCI/NVMe/VirtIO 块设备内置，virtio-gpu/bochs/vboxvideo/i915/amdgpu/nouveau，virtio-net/e1000/r8169，WiFi（iwlwifi/rtw88/rtw89/mt76/ath/rtl8xxxu/brcmfmac/mwifiex），蓝牙（btusb/hciuart），触摸板（hid-multitouch/i2c-hid），USB（xHCI/EHCI/存储/打印机/摄像头/声卡/串口），声卡（HDA 全套+USB），MTP/网络共享，打印（USB_PRINTER、PARPORT+PRINTER），cgroups/namespaces/seccomp/PSI 与 **Android binder（binder,hwbinder,vndbinder）+ binderfs**（Waydroid 用）。构建在 chroot 后台进行（日志 `/tmp/ch10-kernel.log`）。
+## 阶段 4 收尾：第 9 章 systemd 基础配置 + 第 10 章内核 + 首次可启动镜像（已完成 ✅ 18:00–19:05）
+- `scripts/lfs-s4-ch9-inner.sh`（17:57 执行 ✅）：默认 DHCP 网络（`/etc/systemd/network/10-qianyu-dhcp.network`，启用 networkd/resolved；关闭 timesyncd 不对外发数据）、hostname `qianyu`、`/etc/hosts`、`Asia/Shanghai` + UTC 硬件时钟、`zh_CN.UTF-8` 默认中文、`/etc/profile`（加载 `/etc/qianyu/env.d/*.sh` 与 `~/.qianyu/env.sh` 环境变量）、inputrc、shells、tmpfiles.d、coredump MaxUse=5G、USB 模块顺序；`/etc/os-release`、`/etc/lsb-release`、`/etc/issue`、`/etc/motd`、`/etc/qianyu-release` 全部写入 qianyu 1.0.0 + 蒙阴乾羽网络科技有限公司（不出现 Ubuntu/LFS）
+- `scripts/lfs-s4-k10-inner.sh`（18:00–18:22 ✅）：内核 **6.8.12-qianyu**（`CONFIG_LOCALVERSION="-qianyu"`），x86_64 defconfig 为底 + 我们追加：ext4/vfat/iso9660/squashfs/overlay/erofs/fuse 内置，AHCI/NVMe/VirtIO 块设备内置，virtio-gpu/bochs/vboxvideo/i915/amdgpu/nouveau，virtio-net/e1000/r8169，WiFi（iwlwifi/rtw88/rtw89/mt76/ath/rtl8xxxu/brcmfmac/mwifiex），蓝牙（btusb/hciuart），触摸板（hid-multitouch/i2c-hid），USB（xHCI/EHCI/存储/打印机/摄像头/声卡/串口），声卡（HDA 全套+USB），打印（USB_PRINTER、PARPORT+PRINTER），cgroups/namespaces/seccomp/PSI 与 **Android Binder（binder,hwbinder,vndbinder）+ binderfs**（Waydroid 用）。产出 `/boot/vmlinuz-6.8.12-qianyu`（10.6 MB）、`/boot/config-6.8.12-qianyu`、`/boot/System.map-6.8.12-qianyu`、`/usr/lib/modules/6.8.12-qianyu`（89 MB，depmod 完成）
+- `scripts/lfs-s4-k10b-inner.sh`（18:30–18:54 ✅）：关闭 `X86_VERBOSE_BOOTUP/EARLY_PRINTK` 重编，开机不再刷内核解压日志，只显示 qianyu
+- `scripts/lfs-autologin.sh`：root 无密码（shadow 留空）、`getty@tty1` 自动登录（`--autologin root --noclear`）、`/root/.bash_profile` 欢迎横幅（VGA 文本模式无汉字字体时用简洁 ASCII 横幅，fbcon+中文字体就绪后自动显示中文）
+- `system-files/`（已同步进 `$LFS`）：`/usr/bin/qianyu` 工具箱（version/status/doctor/env/module/pkg/apk/exe）、`qianyu-help`、`qianyu-status`、`/usr/share/qianyu/docs/01-系统介绍.md`、`02-使用教程.md`、`03-Agent开发指南.md`、`/etc/qianyu/modules/`（README + 9 个规划模块占位 meta）
+- `scripts/lfs-image-build.sh`：生成可启动磁盘镜像 `/root/qianyu-lfs/images/qianyu-1.0.0.raw`（16G 稀疏，实占 3.3G；MBR + ext4 单分区 + GRUB 2.12 BIOS，`grub.cfg` 仅一个菜单项 `qianyu 1.0.0`，root=/dev/sda1）；经 `VBoxManage convertfromraw` 转为 `vm/qianyu/qianyu-disk.vdi` 并挂到已有 VirtualBox 虚拟机 `qianyu`（SATA0、6144MB 内存、VMSVGA），启动验证 ✅：无内核刷屏 → 自动登录 → 欢迎横幅 → 提示符 `root@qianyu:~#`，`systemctl is-system-running` = running，`uname -r` = `6.8.12-qianyu`
 
-## 下一步
-1. 内核编译安装完成后：`/boot/vmlinuz-6.8.12-qianyu` + `/usr/lib/modules/6.8.12-qianyu`
-2. 生成可启动磁盘镜像 / ISO（ext4 根分区 + GRUB 引导，单菜单项只显示 qianyu），VirtualBox 虚拟机调试
-3. 阶段 5：qianyu 定制（桌面环境与 Qt/KDE 组件、现代双主题、全中文、Rust 自研工具、开源软件页、预读加速、关闭索引器、Firefox/Waydroid/Wine、输入法等）
-4. 阶段 6：出 ISO（qianyu 1.0.0）+ 虚拟机验证 + 开源同步
+## 下一步（阶段 5：桌面与生态，跨多轮）
+1. 桌面环境与窗口（现代简约 + 微可爱，浅色默认/深色可切换，全中文，默认桌面图标仅 回收站/浏览器/文件管理器/终端，无游戏）
+2. Firefox 火狐（中文搜索主页 + 恢复上次会话）、开源中文输入法、文件管理器、终端、回收站
+3. Waydroid（安卓 APK 双击安装 + 桌面快捷方式右键 打开/卸载/权限）、Wine（EXE 双击安装 + 卸载）、DEB 双击安装
+4. Rust 自研工具（qianyu 工具箱、预读加速守护、关闭索引器等）、开源软件致谢页
+5. 中文字体 + fbcon 中文控制台；linux-firmware 固件
+6. 阶段 6：ISO 输出（版本号 1.0.0）+ 虚拟机全流程验证 + 开源同步
 
 ## 关键风险
 - ~~USTC 下载速度偏慢~~ 已由橘子加速器 TUN + 分片并行解决（大文件用 `curl -r` 8 路分片）

@@ -1,0 +1,214 @@
+#!/bin/bash
+# qianyu 系统工具箱 1.0.0 —— 蒙阴乾羽网络科技有限公司 · qy69.cn · qy@qycn.cc
+# 用法：qianyu <子命令> [参数]；加 --json 输出机器可读结果（放在子命令前或后均可）
+VERSION="1.0.0"
+VENDOR="蒙阴乾羽网络科技有限公司"
+EMAIL="qy@qycn.cc"
+WEBSITE="https://qy69.cn"
+ENV_DIR=/etc/qianyu/env.d
+MOD_DIR=/etc/qianyu/modules
+DOC_DIR=/usr/share/qianyu/docs
+JSON=0
+args=()
+for a in "$@"; do
+  if [ "$a" = "--json" ]; then JSON=1; else args+=("$a"); fi
+done
+set -- "${args[@]}"
+cmd="${1:-help}"; shift 2>/dev/null || true
+
+have() { command -v "$1" >/dev/null 2>&1; }
+jstr() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+
+get_env_value() {
+  # 读取 /etc/qianyu/env.d 或 ~/.qianyu/env.sh 中定义的变量
+  local name="$1" f
+  for f in "$HOME/.qianyu/env.sh" "$ENV_DIR"/*.sh; do
+    [ -r "$f" ] || continue
+    grep -E "^[[:space:]]*export[[:space:]]+$name=" "$f" 2>/dev/null | tail -1 | sed -E "s/^[[:space:]]*export[[:space:]]+$name=//; s/^[\"']//; s/[\"'][[:space:]]*\$//"
+    return 0
+  done
+}
+
+cmd_version() {
+  if [ "$JSON" = 1 ]; then
+    printf '{"name":"qianyu","version":"%s","vendor":%s,"email":"%s","website":"%s","kernel":"%s"}\n' \
+      "$VERSION" "$(jstr "$VENDOR")" "$EMAIL" "$WEBSITE" "$(uname -r)"
+  else
+    echo "qianyu $VERSION"
+    echo "出品：$VENDOR"
+    echo "邮箱：$EMAIL"
+    echo "官网：$WEBSITE"
+    echo "内核：$(uname -r)"
+  fi
+}
+
+cmd_status() {
+  local kstate services failed ipaddr disk mem up
+  kstate="$(uname -r)"
+  services="$(systemctl is-system-running 2>/dev/null || echo unknown)"
+  failed="$(systemctl list-units --state=failed --no-legend --no-pager 2>/dev/null | wc -l | tr -d ' ')"
+  ipaddr="$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $2": "$4}' | paste -sd' ' -)"
+  disk="$(df -h / 2>/dev/null | awk 'NR==2{print $3"/"$2" ("$5")"}')"
+  mem="$(free -h 2>/dev/null | awk '/^Mem:/{print $3"/"$2}')"
+  up="$(uptime -p 2>/dev/null || uptime 2>/dev/null)"
+  if [ "$JSON" = 1 ]; then
+    printf '{"kernel":%s,"systemd":%s,"failed_units":%s,"ip":%s,"disk":%s,"mem":%s,"uptime":%s}\n' \
+      "$(jstr "$kstate")" "$(jstr "$services")" "$failed" "$(jstr "$ipaddr")" "$(jstr "$disk")" "$(jstr "$mem")" "$(jstr "$up")"
+  else
+    echo "qianyu $VERSION 系统状态"
+    echo "  内核版本   ：$kstate"
+    echo "  系统服务   ：$services（失败单元 $failed 个）"
+    echo "  网络地址   ：${ipaddr:-未连接}"
+    echo "  根分区占用 ：$disk"
+    echo "  内存占用   ：$mem"
+    echo "  已运行     ：$up"
+  fi
+}
+
+cmd_doctor() {
+  local ok=0 bad=0
+  chk() { # 名称 命令...
+    local name="$1"; shift
+    if "$@" >/dev/null 2>&1; then echo "  [通过] $name"; ok=$((ok+1)); else echo "  [注意] $name"; bad=$((bad+1)); fi
+  }
+  echo "qianyu 系统自检"
+  chk "根文件系统可写" test -w /
+  chk "systemd 运行正常" systemctl is-system-running
+  chk "网络已连接" sh -c "ip -4 route show default | grep -q default"
+  chk "DNS 解析可用" sh -c "systemctl is-active --quiet systemd-resolved || test -s /etc/resolv.conf"
+  chk "内核模块目录" test -d "/usr/lib/modules/$(uname -r)"
+  chk "Android binder" test -e /dev/binder || test -e /dev/binderfs || modinfo binder_linux >/dev/null 2>&1 || true
+  chk "环境变量目录" test -d "$ENV_DIR"
+  chk "模块目录" test -d "$MOD_DIR"
+  echo "  共 $ok 项通过，$bad 项需关注"
+}
+
+cmd_env() {
+  local sub="${1:-list}"; shift 2>/dev/null || true
+  case "$sub" in
+    list|ls)
+      if [ "$JSON" = 1 ]; then
+        local first=1 n v
+        printf '{'
+        for n in $( { compgen -e; cat "$HOME/.qianyu/env.sh" "$ENV_DIR"/*.sh 2>/dev/null | sed -nE 's/^[[:space:]]*export[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p'; } | sort -u ); do
+          v="${!n:-}"
+          [ $first = 1 ] || printf ','; first=0
+          printf '%s:%s' "$(jstr "$n")" "$(jstr "$v")"
+        done
+        printf '}\n'
+      else
+        echo "== 系统级（$ENV_DIR）=="
+        grep -HE '^[[:space:]]*export[[:space:]]+' "$ENV_DIR"/*.sh 2>/dev/null | sed 's|^.*/||' || echo "  （暂无）"
+        echo "== 用户级（$HOME/.qianyu/env.sh）=="
+        [ -r "$HOME/.qianyu/env.sh" ] && grep -E '^[[:space:]]*export' "$HOME/.qianyu/env.sh" | sed 's/^/  /' || echo "  （暂无）"
+        echo "== 当前会话部分变量 =="
+        echo "  PATH=$PATH"
+      fi ;;
+    get)
+      local n="${1:?用法: qianyu env get 名称}"; get_env_value "$n"; echo ;;
+    set)
+      local n="${1:?用法: qianyu env set 名称 值}" v="${2:-}"
+      if ! printf '%s' "$n" | grep -qE '^[A-Za-z_][A-Za-z0-9_]*$'; then echo "变量名不合法：$n" >&2; exit 1; fi
+      mkdir -p "$ENV_DIR"
+      local f="$ENV_DIR/99-custom.sh"
+      touch "$f"
+      grep -vE "^[[:space:]]*export[[:space:]]+$n=" "$f" > "$f.tmp" 2>/dev/null || true
+      printf 'export %s=%q\n' "$n" "$v" >> "$f.tmp"
+      mv "$f.tmp" "$f"
+      export "$n=$v"
+      echo "已保存环境变量：$n=$v（重新打开终端或重新登录后全局生效）" ;;
+    unset|del|delete)
+      local n="${1:?用法: qianyu env unset 名称}" f="$ENV_DIR/99-custom.sh"
+      if [ -f "$f" ]; then
+        grep -vE "^[[:space:]]*export[[:space:]]+$n=" "$f" > "$f.tmp" 2>/dev/null || true
+        mv "$f.tmp" "$f"
+      fi
+      echo "已删除环境变量：$n" ;;
+    *) echo "未知 env 子命令：$sub（可用 list/get/set/unset）" >&2; exit 1 ;;
+  esac
+}
+
+cmd_module() {
+  local sub="${1:-list}"; shift 2>/dev/null || true
+  local name="${1:-}"
+  case "$sub" in
+    list|ls)
+      echo "qianyu 功能模块（$MOD_DIR）"
+      local d any=0
+      for d in "$MOD_DIR"/*/; do
+        [ -d "$d" ] || continue; any=1
+        local mn meta en
+        mn="$(basename "$d")"
+        en=0; [ -f "$d/enable" ] && en=1
+        local desc; desc="$(grep -s '^DESC=' "$d/meta" | head -1 | cut -d= -f2-)"
+        printf '  %-12s %s  %s\n' "$mn" "$([ "$en" = 1 ] && echo '[已启用]' || echo '[未启用]')" "$desc"
+      done
+      [ "$any" = 1 ] || echo "  （暂无可用模块）" ;;
+    status)
+      [ -n "$name" ] || { echo "用法: qianyu module status 模块名" >&2; exit 1; }
+      local d="$MOD_DIR/$name"
+      if [ ! -d "$d" ]; then echo "模块不存在：$name" >&2; exit 1; fi
+      echo "模块：$name"
+      cat "$d/meta" 2>/dev/null || true
+      if [ -x "$d/enable" ]; then echo "状态：已启用"; else echo "状态：未启用"; fi ;;
+    enable)
+      [ -n "$name" ] || { echo "用法: qianyu module enable 模块名" >&2; exit 1; }
+      local d="$MOD_DIR/$name"
+      if [ -d "$d" ] && [ -f "$d/enable.sh" ]; then bash "$d/enable.sh" && cp -f "$d/enable.sh" "$d/enable" && chmod +x "$d/enable" && echo "模块 $name 已启用";
+      elif [ -f "$d/enable" ]; then echo "模块 $name 已是启用状态";
+      else echo "模块不存在：$name" >&2; exit 1; fi ;;
+    disable)
+      [ -n "$name" ] || { echo "用法: qianyu module disable 模块名" >&2; exit 1; }
+      local d="$MOD_DIR/$name"
+      if [ -d "$d" ] && [ -f "$d/disable.sh" ]; then bash "$d/disable.sh" && rm -f "$d/enable" && echo "模块 $name 已停用";
+      elif [ -d "$d" ] && [ -f "$d/enable" ]; then rm -f "$d/enable" && echo "模块 $name 已停用";
+      else echo "模块未启用或不存在：$name" >&2; exit 1; fi ;;
+    *) echo "未知 module 子命令：$sub（可用 list/status/enable/disable）" >&2; exit 1 ;;
+  esac
+}
+
+cmd_install() {
+  local kind="$1"; shift 2>/dev/null || true
+  local file="${1:-}"
+  [ -n "$file" ] || { echo "用法: qianyu $kind <文件路径>" >&2; exit 1; }
+  if [ ! -f "$file" ]; then echo "文件不存在：$file" >&2; exit 1; fi
+  case "$kind" in
+    pkg) if [ -x /usr/bin/qianyu-pkg-install ]; then exec /usr/bin/qianyu-pkg-install "$file";
+         elif have dpkg; then dpkg -i "$file"; else echo "软件包安装组件尚未安装（后续模块 deb 提供）"; exit 1; fi ;;
+    apk) if [ -x /usr/bin/qianyu-apk-install ]; then exec /usr/bin/qianyu-apk-install "$file";
+         else echo "安卓环境模块尚未安装（后续模块 android 提供）"; exit 1; fi ;;
+    exe) if [ -x /usr/bin/qianyu-exe-install ]; then exec /usr/bin/qianyu-exe-install "$file";
+         else echo "Windows 兼容模块尚未安装（后续模块 wine 提供）"; exit 1; fi ;;
+  esac
+}
+
+cmd_help() {
+  cat << EOF
+qianyu $VERSION 系统工具箱
+用法：qianyu [--json] <子命令> [参数]
+
+  version                 查看系统与公司信息
+  status                  查看系统运行状态
+  doctor                  系统自检
+  env list|get|set|unset  管理环境变量（系统级保存在 $ENV_DIR）
+  module list|status|enable|disable   管理功能模块（$MOD_DIR）
+  pkg install <文件.deb>  安装 DEB 软件包
+  apk install <文件.apk>  安装安卓应用
+  exe install <文件.exe>  安装 Windows 应用
+  help                    显示本帮助
+
+系统文档：$DOC_DIR/
+公司：$VENDOR · $WEBSITE · $EMAIL
+EOF
+}
+
+case "$cmd" in
+  version|-v|--version) cmd_version ;;
+  status) cmd_status ;;
+  doctor) cmd_doctor ;;
+  env) cmd_env "$@" ;;
+  module) cmd_module "$@" ;;
+  pkg|apk|exe) cmd_install "$cmd" "$@" ;;
+  help|-h|--help) cmd_help ;;
+  *) echo "未知命令：$cmd" >&2; cmd_help; exit 1 ;;
+esac

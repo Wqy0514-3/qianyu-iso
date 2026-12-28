@@ -1,0 +1,8 @@
+#!/bin/bash
+# qianyu-help：显示系统介绍与使用教程（面向不会英文的普通用户）
+D=/usr/share/qianyu/docs
+if [ -t 1 ] && command -v less >/dev/null 2>&1; then
+  cat "$D/01-系统介绍.md" "$D/02-使用教程.md" | less -R
+else
+  cat "$D/01-系统介绍.md" "$D/02-使用教程.md"
+fi

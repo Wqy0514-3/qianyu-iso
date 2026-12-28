@@ -1,0 +1,70 @@
+# qianyu Agent / 开发者指南
+
+本文件面向自动化 Agent 与开发者，说明 qianyu 系统的结构、命令、配置约定和排障方法。
+所有文档均位于 `/usr/share/qianyu/docs/`，可直接读取。
+
+## 1. 快速识别系统
+
+```bash
+cat /etc/os-release        # ID=qianyu, VERSION=1.0.0, VENDOR_NAME=蒙阴乾羽网络科技有限公司
+cat /etc/qianyu-release    # 简版键值：NAME/VERSION/VENDOR/EMAIL/WEBSITE
+uname -r                   # 6.8.12-qianyu
+cat /etc/qianyu/modules/*/meta  # 各功能模块元数据
+```
+
+## 2. 工具箱命令 `qianyu`
+
+`/usr/bin/qianyu` 是系统统一入口，子命令一览（`qianyu --json <子命令>` 输出机器可读 JSON）：
+
+| 子命令 | 说明 |
+| --- | --- |
+| `qianyu version` | 系统 + 公司信息 |
+| `qianyu status` | 内核、systemd 状态、失败单元、网络地址、磁盘、内存汇总 |
+| `qianyu doctor` | 逐项自检（网络/服务/驱动/模块） |
+| `qianyu help` | 帮助 |
+| `qianyu env list/set/unset/get` | 环境变量管理（写入 `/etc/qianyu/env.d/`） |
+| `qianyu module list/enable/disable/status` | 功能模块管理 |
+| `qianyu pkg install <文件>` | 安装本地 deb 包 |
+| `qianyu apk install <文件>` | 安装安卓 APK（Waydroid） |
+| `qianyu exe install <文件>` | 安装 Windows EXE（Wine） |
+
+## 3. 模块化约定
+
+- 每个功能是 `/etc/qianyu/modules/<模块名>/` 下的独立目录，包含：
+  - `meta`：`NAME=`、`DESC=`、`VERSION=`、`ENABLED=1/0`
+  - `enable` / `disable`：可执行脚本（幂等），由 `qianyu module enable/disable` 调用
+- 已规划模块名：`desktop`（桌面环境）、`browser`（Firefox）、`input`（输入法）、`android`（Waydroid）、`wine`（Windows 兼容）、`deb`（deb 包安装）、`env`（环境变量）、`theme`（主题）、`updates`（更新）、`docs`（系统文档）。
+
+## 4. 系统关键路径
+
+| 路径 | 说明 |
+| --- | --- |
+| `/etc/qianyu/env.d/*.sh` | 系统级环境变量（/etc/profile 加载） |
+| `/etc/environment` | PAM/图形会话环境变量 |
+| `/etc/systemd/system/getty@tty1.service.d/autologin.conf` | tty1 免密码自动登录 |
+| `/etc/systemd/network/10-qianyu-dhcp.network` | 有线/无线 DHCP 配置 |
+| `/usr/lib/modules/6.8.12-qianyu/` | 内核模块（WiFi/蓝牙/触摸板/USB/打印机/显卡/声卡等） |
+| `/boot/vmlinuz-6.8.12-qianyu` | 内核 |
+| `/usr/share/qianyu/docs/` | 系统文档（本目录） |
+
+## 5. 内核特性（6.8.12-qianyu）
+
+- 内置（=y）：ext4、VFAT、ISO9660、SquashFS、OverlayFS、EROFS、FUSE、VirtIO（块/网/控制台/GPU）、AHCI、NVMe、USB 存储/打印机、xHCI/EHCI/OHCI/UHCI、HID 触控板（hid-multitouch）、USB HID、cgroups/namespaces/seccomp/PSI、nftables/iptables NAT、**Android Binder（binder,hwbinder,vndbinder）+ binderfs**（Waydroid 必需）。
+- 模块（=m）：Intel/Realtek/MediaTek/Atheros/Broadcom 无线网卡驱动、蓝牙（btusb/hciuart）、显卡（i915/amdgpu/nouveau/vmwgfx/vboxvideo/qxl）、声卡（HDA 全套 + USB 音频）、摄像头 UVC、USB 网卡、VirtualBox/VMware 驱动、NTFS3/exFAT/Btrfs/XFS/F2FS 等。
+- 固件路径：`/usr/lib/firmware/`（linux-firmware，阶段 5 装入）。
+
+## 6. 排障命令
+
+```bash
+systemctl --failed                 # 查看失败的服务
+journalctl -b -p err               # 本次启动的错误日志
+ip -4 addr; ip route               # 网络
+lsmod | head; modinfo iwlwifi      # 模块
+qianyu doctor
+```
+
+## 7. 构建来源
+
+系统由 `Linux From Scratch 12.2 (systemd)` 从源码编译，构建脚本开源在：
+- GitHub: https://github.com/Wqy0514-3/qianyu-iso
+- Gitee: https://gitee.com/qywangluokeji/qianyu-iso
