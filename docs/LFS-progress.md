@@ -39,8 +39,24 @@
 - 清理：删除 `/tools`、`/build`、`.la`、文档目录；chroot 卸载干净（挂载点 0）
 - 当前 `$LFS` 共 2.1G，`/usr/bin` 360 个程序；`/root/qianyu-lfs/build` 9.1G（中间产物，后续可清理）
 
-## 下一轮（阶段 4：第 8 章最终系统，分批进行）
-按 LFS 12.2 systemd 第 8 章从 chroot 内构建全部最终包（man-pages、glibc 终版、zlib/xz/zstd、binutils/gcc 终版、openssl、python、systemd、dbus、kmod、util-linux、e2fsprogs 等约 70 包，分成 3–4 批跑）；随后第 9 章 systemd 配置、第 10 章内核 6.8.12（+binder/驱动/去 Ubuntu 字样）+ GRUB + fstab。之后进入阶段 5：qianyu 定制（Qt/KDE、双主题、Rust 工具、全中文、开源软件页）。
+## 阶段 4：第 8 章最终系统（已完成 ✅ 16:07–17:56，80+1 步全过）
+通用执行器 `scripts/lfs-s4-chroot-run.sh <inner> <tag>`：挂载虚拟文件系统 + `/sources` → chroot 运行 → 回收日志/标记 → 卸载。所有步骤在 chroot 内以 `/tmp/ch8-<name>.done` 断点续跑，构建目录 `/build/<pkg>` 每步重建。四批 + 一个补漏：
+- **批次 A `lfs-s4-ch8a-inner.sh`**（17 步，16:29 完成）：man-pages、iana-etc、glibc 终版（`--enable-stack-protector=strong --disable-nscd`，生成 zh_CN.UTF-8 / zh_TW / zh_HK / en_US 等 locale，Asia/Shanghai 时区，tzdata 2024a）、zlib、bzip2、xz、lz4、zstd、file、readline、m4、bc、flex、tcl、expect、dejagnu
+- **批次 B `lfs-s4-ch8b-inner.sh`**（22 步，17:09 完成）：pkgconf、binutils 终版、gmp、mpfr、mpc、attr、acl、libcap、libxcrypt、shadow、**gcc 14.2.0 终版（19 分钟）**、ncurses 终版、sed、psmisc、gettext、bison、grep、bash、libtool、gdbm、gperf、expat
+- **批次 C `lfs-s4-ch8c-inner.sh`**（27 步，17:38 完成）：inetutils（ifconfig 移至 /usr/sbin）、less、perl 终版、XML::Parser、intltool、autoconf、automake、**openssl 3.3.1**、libelf、libffi、**Python 3.12.5 终版（PGO）**、flit-core、wheel、setuptools、ninja、meson、coreutils 终版、check、diffutils、gawk、findutils、groff、**grub 2.12（BIOS 平台）**、gzip、iproute2、kbd、libpipeline（源码包为 `.tar.gz`，已修正）
+- **批次 D `lfs-s4-ch8d-inner.sh`**（14 步，17:49 完成）：make、patch、tar、texinfo、vim 9.1、MarkupSafe、Jinja2、systemd 256.4、dbus、man-db、procps-ng、util-linux 终版、e2fsprogs、cleanup（删除 .la / 交叉前缀 / /build）
+- **补漏 `lfs-s4-kmod-inner.sh`**：第 8 章 8.49 `kmod-33` 之前漏排，补编并建立 `/usr/sbin/{modprobe,insmod,rmmod,modinfo,depmod}` 符号链接；随后**重编 systemd**（`systemctl --version` 已带 `+KMOD`、`+LIBFDISK`）
+- 验收：`$LFS` 约 3.1 GB、`/usr/bin` 685 个程序；`systemd 256 (256.4)`、`gcc 14.2.0`、`python3.12`、`openssl`、`grub-mkimage`、`kmod`、`vim` 就位
+
+## 阶段 4 收尾：第 9 章 systemd 基础配置 + 第 10 章内核（进行中）
+- `scripts/lfs-s4-ch9-inner.sh`（已执行 ✅ 17:57）：默认 DHCP 网络（`/etc/systemd/network/10-qianyu-dhcp.network`，同时启用 networkd/resolved；关闭 timesyncd 不对外发数据）、hostname `qianyu`、`/etc/hosts`、`Asia/Shanghai` + UTC 硬件时钟、`zh_CN.UTF-8` 默认中文、`/etc/profile`（加载 `/etc/qianyu/env.d/*.sh` 与 `~/.qianyu/env.sh` 环境变量）、inputrc、shells、tmpfiles.d、coredump MaxUse=5G、USB 模块顺序；`/etc/os-release`、`/etc/lsb-release`、`/etc/issue`、`/etc/motd`、`/etc/qianyu-release` 全部写入 qianyu 1.0.0 + 蒙阴乾羽网络科技有限公司信息（不出现 Ubuntu/LFS）
+- `scripts/lfs-s4-k10-inner.sh`：内核 **6.8.12**（`CONFIG_LOCALVERSION="-qianyu"`），以 x86_64 defconfig 为底追加：ext4/vfat/iso9660/squashfs/overlay/erofs/fuse 内置，AHCI/NVMe/VirtIO 块设备内置，virtio-gpu/bochs/vboxvideo/i915/amdgpu/nouveau，virtio-net/e1000/r8169，WiFi（iwlwifi/rtw88/rtw89/mt76/ath/rtl8xxxu/brcmfmac/mwifiex），蓝牙（btusb/hciuart），触摸板（hid-multitouch/i2c-hid），USB（xHCI/EHCI/存储/打印机/摄像头/声卡/串口），声卡（HDA 全套+USB），MTP/网络共享，打印（USB_PRINTER、PARPORT+PRINTER），cgroups/namespaces/seccomp/PSI 与 **Android binder（binder,hwbinder,vndbinder）+ binderfs**（Waydroid 用）。构建在 chroot 后台进行（日志 `/tmp/ch10-kernel.log`）。
+
+## 下一步
+1. 内核编译安装完成后：`/boot/vmlinuz-6.8.12-qianyu` + `/usr/lib/modules/6.8.12-qianyu`
+2. 生成可启动磁盘镜像 / ISO（ext4 根分区 + GRUB 引导，单菜单项只显示 qianyu），VirtualBox 虚拟机调试
+3. 阶段 5：qianyu 定制（桌面环境与 Qt/KDE 组件、现代双主题、全中文、Rust 自研工具、开源软件页、预读加速、关闭索引器、Firefox/Waydroid/Wine、输入法等）
+4. 阶段 6：出 ISO（qianyu 1.0.0）+ 虚拟机验证 + 开源同步
 
 ## 关键风险
 - ~~USTC 下载速度偏慢~~ 已由橘子加速器 TUN + 分片并行解决（大文件用 `curl -r` 8 路分片）
