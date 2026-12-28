@@ -98,3 +98,26 @@
 3. Firefox、开源中文输入法（fcitx5 或 ibus+rime）、Waydroid（内核 binder 已就绪）、Wine、DEB/APK/EXE 双击安装、桌面右键
 4. Rust 重构自研工具（qianyu CLI、预读加速、关闭索引器）、开源软件致谢页、linux-firmware 固件
 5. 重新生成镜像 / 最终 ISO + 虚拟机验证 + 开源同步
+
+### 阶段 5 续（2026-12-28 23:35 – 2026-12-29 01:05）：桌面会话首次在虚拟机跑起来 ✅
+
+1. **seatd / libseat 重建**：`lfs-s5-t1-inner.sh` 的 seatd 步骤改为 `-Dserver=enabled -Dlibseat-builtin=enabled -Dlibseat-seatd=enabled -Dlibseat-logind=systemd`（系统 systemd 以 `-PAM` 构建，没有 logind 会话，因此桌面会话用 `LIBSEAT_BACKEND=builtin` 直接接管 DRM）。产出 `/usr/bin/seatd` 与含 builtin 后端的 `libseat.so.1`。
+2. **桌面会话启动链路（新增 system-files）**：
+   - `/usr/bin/qianyu-session`：设置中文 locale、`XDG_RUNTIME_DIR=/run/user/0`、`XDG_SESSION_TYPE=wayland`、`XDG_CURRENT_DESKTOP=qianyu`、`LIBSEAT_BACKEND=builtin`、`WLR_BACKENDS=drm,libinput`、`WLR_RENDERER=gles2`、XKB 布局、`MOZ_ENABLE_WAYLAND=1` 等；加载 `/etc/qianyu/env.d/*.sh` 与 `~/.qianyu/env.sh`；日志写 `/var/log/qianyu/session.log`；`exec /usr/bin/labwc`
+   - `/root/.bash_profile`（`lfs-autologin.sh` 生成）：tty1 自动登录后，若存在 `/dev/dri/card0` 且未设 `QIANYU_SAFE_CONSOLE`，自动调用 `qianyu-session`；退出桌面回到控制台（可再输 `qianyu-session`）
+   - `/etc/xdg/labwc/rc.xml`：现代可爱简约默认配置（gap 8、cornerRadius 12、思源黑体、`icon:iconify,max,close` 窗口按钮、中文工作区名 主桌面/工作区、Root 右键菜单、标题栏拖动/双击最大化、W/Super 快捷键）；**注意 labwc 0.8 的 `windowSwitcher` 是顶层元素、鼠标上下文名是 `Title`/`Maximize`/`Iconify`/`Close`/`Client`（不是 `TitleBar Close` 之类）**
+   - `/etc/xdg/labwc/menu.xml`：全中文桌面右键菜单（打开终端/文件管理器/浏览器/系统设置/系统使用手册/更改壁纸/重新加载桌面/重启桌面/退出到控制台/重启电脑/关机）
+   - `/etc/xdg/labwc/autostart`：按“存在才启动”的方式拉起 fcitx5、qianyu-inputd、qianyu-wallpaper、qianyu-shell（后续模块就绪即自动生效）
+   - `/usr/share/themes/qianyu/openbox-3/themerc`：莓粉 + 奶白 + 深葡萄灰 的浅色主题（圆角 12、菜单/标题栏/OSD 配色）
+   - `lfs-sync-systemfiles.sh` 增加去 CRLF、可执行权限处理
+3. **第一次 VM 启动图形会话失败及定位**：`session.log` 显示 `vmwgfx: driver missing` → mesa 25.2 的 `libgallium` 是单一 DRI 库，VirtualBox VMSVGA 的内核驱动名 `vmwgfx` 对应 mesa 的 `svga` Gallium 驱动，而 svga 与 llvmpipe 都需要 LLVM，首版 mesa 用 `-Dllvm=disabled` 只编了 softpipe，所以 EGL 无法初始化。
+4. **批次 T4：cmake + LLVM 19 + 重建 mesa**（`scripts/lfs-s5-t4-inner.sh`）：
+   - 源码经 `mirrors.tuna.tsinghua.edu.cn/debian/pool` 下载（本轮 deb.debian.org 再次失联，TUNA/USTC/阿里云等均可达）：`cmake_3.31.6.orig.tar.gz`、`llvm-toolchain-19_19.1.7.orig.tar.xz`（156MB，解压仅取 `llvm/` 子树）
+   - cmake 3.31.6 bootstrap 安装（约 9 分钟）；LLVM 19.1.7 以 Ninja 构建（X86 目标、`LLVM_BUILD_LLVM_DYLIB=ON`、`LLVM_LINK_LLVM_DYLIB=ON`、`LLVM_PARALLEL_LINK_JOBS=1`，约 45 分钟）→ `/usr/lib/libLLVM.so.19.1`、`/usr/bin/llvm-config`、头文件
+   - **mesa 重建**：`-Dgallium-drivers=llvmpipe,softpipe,svga -Dllvm=enabled -Dshared-llvm=enabled -Dcpp_rtti=false`（LLVM 未开 RTTI，mesa 必须 `-Dcpp_rtti=false`；首次因缺此参数 meson 报错）；`libgallium-25.2.6.so` 现在动态链接 `libLLVM.so.19.1`（21.5MB，含 `llvmpipe`、`softpipe`、`vmwgfx`），`meson configure` 显示 Drivers: llvmpipe softpipe svga
+   - 坑：`step_mesa_llvm` 末尾的 `ls`/`grep` 曾把失败步骤误判为 DONE，已改为 meson/ninja/install 每步 `|| exit 1` 并用 `ldd` + `strings` 校验
+5. **镜像 & 虚拟机验证**：`lfs-image-build.sh`（新增排除 `/build` 构建目录）；新镜像实占 6.4GB（清理 /build 后再打包会更小）；VirtualBox `qianyu` 启动后：**黑屏 + 可见鼠标指针**，即 labwc 的 DRM 输出与 EGL/GLES2 渲染已成功（背景黑是因为还没有壁纸/桌面壳进程）。已再修掉 rc.xml 中 labwc 报错的 `windowSwitcher` 位置与鼠标上下文名并同步进系统。
+
+### 下一步
+- 自研桌面壳（Rust，宿主机 rustc 1.85.1 可交叉编 glibc 程序）：壁纸 + 面板/开始菜单 + 桌面图标（回收站/浏览器/文件管理器/终端，其余不默认）+ 中文右键菜单 + 浅色/深色主题切换
+- 终端模拟器、文件管理器、文本/图片查看、设置、应用安装器（DEB/APK/EXE）；Firefox（Wayland 原生）；fcitx5 + rime 中文输入法；Waydroid；Wine；linux-firmware

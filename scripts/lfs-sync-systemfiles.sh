@@ -5,9 +5,16 @@ SRC=/mnt/c/Users/Administrator/Desktop/trae/Linuxqy/system-files
 LFS=/root/qianyu-lfs/lfs
 cp -a "$SRC"/. "$LFS"/
 find "$LFS/usr/share/qianyu" "$LFS/etc/qianyu" -type f -exec sed -i 's/\r$//' {} + 2>/dev/null || true
-for f in "$LFS/usr/bin/qianyu" "$LFS/usr/bin/qianyu-help" "$LFS/usr/bin/qianyu-status"; do
+for f in "$LFS/usr/bin/qianyu" "$LFS/usr/bin/qianyu-help" "$LFS/usr/bin/qianyu-status" "$LFS/usr/bin/qianyu-session"; do
   sed -i 's/\r$//' "$f"; chmod 755 "$f"
 done
+# 桌面配置/主题（去 CRLF；autostart 需可执行）
+for f in "$LFS/etc/xdg/labwc/rc.xml" "$LFS/etc/xdg/labwc/menu.xml" "$LFS/etc/xdg/labwc/autostart" \
+         "$LFS/usr/share/themes/qianyu/openbox-3/themerc"; do
+  [ -f "$f" ] && sed -i 's/\r$//' "$f"
+done
+chmod 755 "$LFS/etc/xdg/labwc/autostart" 2>/dev/null || true
+chmod 644 "$LFS/etc/xdg/labwc/rc.xml" "$LFS/etc/xdg/labwc/menu.xml" "$LFS/usr/share/themes/qianyu/openbox-3/themerc" 2>/dev/null || true
 # 规划模块占位（未启用）
 mkmod() { # 名称 描述
   local d="$LFS/etc/qianyu/modules/$1"

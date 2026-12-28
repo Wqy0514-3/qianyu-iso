@@ -1,0 +1,25 @@
+#!/bin/sh
+# qianyu 1.0.0 桌面自动启动项（labwc 启动后执行）。
+# 各组件按“存在才启动”的方式调用，模块化、互不依赖。
+QIANYU_DESKTOP_DIR=/etc/qianyu/desktop
+LOG=/var/log/qianyu/session.log
+
+# 1) 中文输入法（开源，默认 fcitx5；用户可在系统设置中更换）
+if [ -x /usr/bin/fcitx5 ]; then
+  echo "[$(date '+%F %T')] 启动输入法 fcitx5" >> "$LOG"
+  /usr/bin/fcitx5 -d >> "$LOG" 2>&1 &
+fi
+if [ -x /usr/bin/qianyu-inputd ]; then
+  /usr/bin/qianyu-inputd >> "$LOG" 2>&1 &
+fi
+
+# 2) 壁纸
+if [ -x /usr/bin/qianyu-wallpaper ]; then
+  /usr/bin/qianyu-wallpaper >> "$LOG" 2>&1 &
+fi
+
+# 3) 桌面壳（面板、开始菜单、桌面图标）
+if [ -x /usr/bin/qianyu-shell ]; then
+  echo "[$(date '+%F %T')] 启动 qianyu 桌面壳" >> "$LOG"
+  /usr/bin/qianyu-shell >> "$LOG" 2>&1 &
+fi

@@ -30,8 +30,8 @@ echo "[3/8] 创建 ext4 文件系统（镜像内新分区）"
 echo "[4/8] 挂载并拷贝根文件系统"
 mount "$P1" "$MNT"
 cp -a "$LFS"/. "$MNT"/
-# 清理构建期残留
-rm -rf "$MNT/tmp"/* "$MNT/tmp"/.[!.]* "$MNT/sources"/* "$MNT/proc"/* "$MNT/sys"/* "$MNT/run"/* 2>/dev/null || true
+# 清理构建期残留（/build 是编译中间产物，不进镜像；/sources 是 bind 挂载的源码）
+rm -rf "$MNT/build" "$MNT/tmp"/* "$MNT/tmp"/.[!.]* "$MNT/sources"/* "$MNT/proc"/* "$MNT/sys"/* "$MNT/run"/* 2>/dev/null || true
 rm -rf "$MNT/dev"/* 2>/dev/null || true
 mkdir -p "$MNT"/{dev,proc,sys,run,tmp,boot,root,home,srv,opt,var/tmp,media,mnt}
 chmod 1777 "$MNT/tmp" "$MNT/var/tmp"

@@ -84,7 +84,7 @@ step_wayland_protocols() {
 }
 step_seatd() {
   prep seatd; tar -xf "$S5/seatd-0.8.0.tar.gz"; xcd
-  mes -Dserver=disabled -Dman-pages=disabled -Dlibseat-logind=systemd -Dlibseat-seatd=disabled -Dlibseat-builtin=disabled
+  mes -Dserver=enabled -Dman-pages=disabled -Dlibseat-logind=systemd -Dlibseat-seatd=enabled -Dlibseat-builtin=enabled
 }
 step_mtdev() {
   prep mtdev; tar -xf "$S5/mtdev.tar.xz"; xcd

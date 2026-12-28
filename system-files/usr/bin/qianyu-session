@@ -1,0 +1,54 @@
+#!/bin/bash
+# qianyu 1.0.0 —— 桌面会话启动器（Wayland / labwc）
+# 由 /root/.bash_profile 在 tty1 自动登录后调用；退出桌面后回到控制台。
+set -u
+export LANG=zh_CN.UTF-8
+export LC_ALL=zh_CN.UTF-8
+UID_NUM=$(id -u)
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$UID_NUM}"
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=qianyu
+export XDG_SESSION_DESKTOP=qianyu
+export XDG_CONFIG_DIRS=/etc/xdg:/etc/xdg/qianyu
+export XDG_DATA_DIRS=/usr/local/share:/usr/share
+export WAYLAND_DISPLAY=wayland-0
+
+# 座位管理：系统未启用 PAM/logind 会话，用 libseat 内置后端直接接管 DRM 设备
+export LIBSEAT_BACKEND="${LIBSEAT_BACKEND:-builtin}"
+export WLR_BACKENDS="${WLR_BACKENDS:-drm,libinput}"
+export WLR_RENDERER="${WLR_RENDERER:-gles2}"
+export XKB_DEFAULT_MODEL="${XKB_DEFAULT_MODEL:-pc105}"
+export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-us}"
+export XKB_DEFAULT_OPTIONS="${XKB_DEFAULT_OPTIONS:-grp:alt_shift_toggle}"
+
+# 常用图形工具走 Wayland 原生后端
+export MOZ_ENABLE_WAYLAND=1
+export GTK_USE_PORTAL=0
+export GDK_BACKEND=wayland
+export QT_QPA_PLATFORM=wayland
+export SDL_VIDEODRIVER=wayland
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+# 用户级与系统级环境变量（/etc/qianyu/env.d/*.sh、~/.qianyu/env.sh）
+for f in /etc/qianyu/env.d/*.sh "$HOME/.qianyu/env.sh"; do
+  [ -r "$f" ] && . "$f"
+done
+
+mkdir -p /var/log/qianyu
+LOG=/var/log/qianyu/session.log
+echo "[$(date '+%F %T')] 启动 qianyu 桌面会话：内核 $(uname -r)，渲染器 ${WLR_RENDERER}，后端 ${WLR_BACKENDS}" >> "$LOG"
+
+if [ ! -x /usr/bin/labwc ]; then
+  echo "[$(date '+%F %T')] 错误：未找到 /usr/bin/labwc" >> "$LOG"
+  echo "未找到桌面合成器 /usr/bin/labwc，已返回控制台。"
+  exit 1
+fi
+if [ ! -e /dev/dri/card0 ]; then
+  echo "[$(date '+%F %T')] 错误：没有 /dev/dri/card0（显卡驱动未就绪），留在控制台" >> "$LOG"
+  echo "未能进入图形桌面：未检测到显卡设备 /dev/dri/card0。已返回控制台，可输入 qianyu-session 重试。"
+  exit 1
+fi
+
+exec /usr/bin/labwc >> "$LOG" 2>&1

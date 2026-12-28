@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!-- qianyu 1.0.0 桌面右键菜单（全中文） -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="qianyu 菜单">
+    <item label="打开终端">
+      <action name="Execute" command="qianyu-terminal" />
+    </item>
+    <item label="文件管理器">
+      <action name="Execute" command="qianyu-files" />
+    </item>
+    <item label="浏览器">
+      <action name="Execute" command="qianyu-browser" />
+    </item>
+    <separator />
+    <item label="系统设置">
+      <action name="Execute" command="qianyu-settings" />
+    </item>
+    <item label="系统使用手册">
+      <action name="Execute" command="qianyu-help-gui" />
+    </item>
+    <item label="更改壁纸">
+      <action name="Execute" command="qianyu-wallpaper-next" />
+    </item>
+    <separator />
+    <item label="重新加载桌面">
+      <action name="Reconfigure" />
+    </item>
+    <item label="重启桌面">
+      <action name="Restart" />
+    </item>
+    <item label="退出到控制台">
+      <action name="Exit" />
+    </item>
+    <separator />
+    <item label="重启电脑">
+      <action name="Execute" command="systemctl reboot" />
+    </item>
+    <item label="关机">
+      <action name="Execute" command="systemctl poweroff" />
+    </item>
+  </menu>
+</openbox_menu>

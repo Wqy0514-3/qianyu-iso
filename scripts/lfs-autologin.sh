@@ -40,5 +40,13 @@ if [ "$TERM" = "linux" ] && [ -z "$QIANYU_WELCOME_SHOWN" ]; then
   printf '\n'
 fi
 if [ -r /etc/profile ]; then . /etc/profile; fi
+# 图形桌面：tty1 自动登录后进入 qianyu 桌面（有显卡设备且未设置 QIANYU_SAFE_CONSOLE 时）
+if [ "$(tty 2>/dev/null)" = "/dev/tty1" ] && [ -z "$QIANYU_DESKTOP_STARTED" ] && [ -z "$QIANYU_SAFE_CONSOLE" ] \
+   && [ -x /usr/bin/qianyu-session ] && [ -e /dev/dri/card0 ]; then
+  export QIANYU_DESKTOP_STARTED=1
+  /usr/bin/qianyu-session || true
+  clear
+  printf '\n   qianyu 桌面会话已退出，当前为控制台。输入 qianyu-session 可重新进入桌面。\n\n'
+fi
 EOF
 echo "autologin configured"
