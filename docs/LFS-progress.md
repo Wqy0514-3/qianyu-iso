@@ -67,4 +67,34 @@
 ## 关键风险
 - ~~USTC 下载速度偏慢~~ 已由橘子加速器 TUN + 分片并行解决（大文件用 `curl -r` 8 路分片）
 - 加速器节点偶发抖动，下载失败需重试；编译阶段不依赖外网，仅阶段 3/4 拉取部分源码时需要
-- 阶段 4（Qt + KDE 全栈）耗时最长，跨多轮会话
+- 阶段 4（Qt + KDE 全栈）耗时最长，跨多轮会话## 阶段 5：桌面与生态（进行中，2026-12-28 20:00 起）
+
+### 批次 T1：图形/字体/输入/Wayland 基础库（已完成 ✅，16+1 包）
+`scripts/lfs-s5-t1-inner.sh`：libpng 1.6.44、freetype 2.13.3、harfbuzz 9.0.0、fontconfig 2.15.0、pixman 0.43.4、libdrm 2.4.124、libxml2 2.13.3、libxkbcommon 1.7.0、xkeyboard-config 2.42、libevdev 1.13.6、libdisplay-info 0.2.0、wayland 1.23.1、wayland-protocols 1.36、seatd 0.8.0（libseat-logind=systemd）、mtdev 1.1.7、libinput 1.28.1（第一次失败因缺 mtdev，已补）。
+源码全部来自 `deb.debian.org/debian/pool/main/<x>/<源码包>/` 的 `orig.tar.*`（WSL 下 USTC 不通、freedesktop 系域名不稳，只有 deb.debian.org 稳定可重试）。
+
+### 批次 T2：软件渲染与合成器（已完成 ✅）
+`scripts/lfs-s5-t2-inner.sh`（可断点续跑，标记 `/tmp/ch8-s5-*.done`）：
+- mako 1.3.10、PyYAML 6.0.3（mesa 需要）→ pip3 本地安装
+- wayland-protocols 1.44（覆盖 T1 的 1.36，mesa 25 要求 ≥1.41）
+- **mesa 25.2.6**（`-Dgallium-drivers=softpipe -Dllvm=disabled -Dplatforms=wayland -Degl=enabled -Dgles2=enabled -Dgbm=enabled -Dglx=disabled -Dvulkan-drivers=`）：产出 `libEGL.so.1`、`libGLESv2.so.2`、`libgbm.so.1`、`libgallium-25.2.6.so`（未装 llvm；25.x 已无 `swrast` 选项，软件光栅用 `softpipe`）
+- hwdata 0.413（`./configure && make install`，提供 hwdata.pc + pnp.ids，wlroots drm 后端需要）
+- **wlroots 0.18.2**（`-Drenderers=gles2 -Dbackends=drm,libinput -Dsession=enabled -Dxwayland=disabled -Dcolor-management=disabled -Dlibliftoff=disabled`）→ `libwlroots-0.18.so`
+- 踩坑：mesa 失败点依次是 `swrast` 选项名、缺 PyYAML、wayland-protocols <1.41；wlroots `renderers` 只有 auto/gles2/vulkan（无 pixman）且需要 hwdata 的 pkg-config；这些已在脚本内修正
+- 注意事项：`lfs-s5-t2-inner.sh` 末尾有 `rm -rf /build/s5`（T2 成功后构建目录会清空）
+
+### 中文字体 + 彩色表情（已完成 ✅）
+`scripts/lfs-s5-dl-fonts-deb.sh`（从 Debian fonts-noto-cjk / fonts-noto-color-emoji 的 deb 中提取，因 github raw 下载不稳定）：NotoSansCJK-Regular.ttc（19.5MB）、NotoSansCJKsc-Bold.otf（17.0MB）、NotoSansCJKsc-Medium.otf（16.5MB）、NotoColorEmoji.ttf（11.1MB）。
+`scripts/lfs-s5-fonts-inner.sh`：装到 `/usr/share/fonts/noto-cjk` 与 `/usr/share/fonts/noto-emoji`，写 `/etc/fonts/local.conf`（sans-serif/serif/monospace 首选 Noto Sans CJK SC、emoji 首选 Noto Color Emoji），`fc-cache -f`。验收（`lfs-s5-verify-inner.sh`）：`fc-list :lang=zh` 列出 Noto Sans CJK SC/TC/HK/JP/KR 与 Mono；`fc-match sans-serif` → Noto Sans CJK SC Regular，`fc-match monospace` → Noto Sans Mono CJK SC，`fc-match emoji` → Noto Color Emoji。
+
+### 批次 T3：合成器与绘图栈（已完成 ✅）
+`scripts/lfs-s5-t3-inner.sh`：
+- pcre2 10.49（glib 依赖）→ glib 2.90.3（gio/glib/gobject/gio-standalone，`-Dtests=false -Dintrospection=disabled -Dlibmount=enabled -Dnls=enabled`）→ fribidi 1.0.16 → cairo 1.18.6（wayland 无 xlib/xcb，freetype/fontconfig/png/zlib/glib 开）→ harfbuzz 12.3.2（覆盖 T1 的 9.0.0，pango 1.58 要求 ≥11）→ meson 1.13.0（覆盖系统 1.5.1，fontconfig 2.17 要求 ≥1.6.1）→ fontconfig 2.17.1（覆盖 T1 的 2.15.0，pango 要求 ≥2.17）→ pango 1.58.3 → libsfdo 0.1.4 → **labwc 0.8.3**（wlroots 0.18 系；pool 里最新 0.20.3 要 wlroots 0.19 故固定 0.8.3；`-Dxwayland=disabled -Dsvg=disabled -Dman-pages=disabled`）→ `/usr/bin/labwc`
+- 踩坑：pango 1.58 要 harfbuzz≥11、fontconfig≥2.17；fontconfig 2.17 要 meson≥1.6.1；labwc 0.8.3 要 libsfdo-basedir
+
+### 阶段 5 后续（未开始）
+1. 会话启动：dbus + systemd-logind 会话 + 自动登录后启动 labwc（`WLR_RENDERER=gles2` / `WLR_BACKENDS=drm,libinput`），VirtualBox 下走 vmwgfx（VMSVGA）或 virtio-gpu
+2. 自研桌面壳（面板/开始菜单/桌面图标/壁纸/右键菜单/设置/文件管理器/终端/回收站/浏览器入口/加速器快捷方式），现代可爱简约风格，浅色默认+深色可切换，全中文，版本 1.0.0
+3. Firefox、开源中文输入法（fcitx5 或 ibus+rime）、Waydroid（内核 binder 已就绪）、Wine、DEB/APK/EXE 双击安装、桌面右键
+4. Rust 重构自研工具（qianyu CLI、预读加速、关闭索引器）、开源软件致谢页、linux-firmware 固件
+5. 重新生成镜像 / 最终 ISO + 虚拟机验证 + 开源同步
