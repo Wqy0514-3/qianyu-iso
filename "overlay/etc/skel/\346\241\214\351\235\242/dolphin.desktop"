@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=文件管理器
+Name[en]=Files
+Comment=浏览文件、磁盘与移动设备
+Exec=dolphin %u
+Icon=qianyu-files
+Terminal=false
+Categories=System;FileTools;FileManager;
+StartupNotify=true

@@ -23,12 +23,32 @@ qianyu 基于 **Ubuntu 24.04 LTS（Noble）** 与 **KDE Plasma 5.27** 深度定�
 | Agent 友好 | 系统介绍与教程写入 `/usr/share/qianyu/docs/`（SYSTEM / TUTORIAL / MODULES / AGENT-GUIDE / manual.html）及 `/etc/qianyu/AGENTS.md`，可被 Agent 直接读取 |
 | 公司信息 | 蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn（写入 os-release、lsb-release、issue、关于此系统、Plymouth 与安装器品牌） |
 
+## 新路线：真·LFS 从零构建（qianyu 1.2，开发中）
+
+1.1 LTS 基于 Ubuntu 24.04 定制；从 1.2 起改为按 **Linux From Scratch 12.2（systemd 版）** 从源码构建完全自有的发行版：
+
+- **内核**：Linux 6.8.12 源码 + Ubuntu 通用驱动配置 + 内置 binder（Waydroid 安卓兼容），内核版本串不含 Ubuntu 字样
+- **工具链**：binutils 2.43.1 → gcc 14.2.0 → Linux 6.8.12 头文件 → glibc 2.40 → libstdc++，交叉工具链 → 第 6 章临时工具 → 第 7 章 chroot → 第 8 章最终系统（约 70 个源码包全部现编）
+- **桌面**：Qt / KDE 源码构建，现代简约双主题（浅色默认 + 深色可切换），界面全中文、面向不会英文的用户
+- **自研组件**：`qianyu` 命令行、快捷方式/应用管理工具等逐步用 Rust 重写；预读加速、关闭文件索引器等针对性优化
+- **构建脚本**：`scripts/lfs-*.sh` 按阶段推进，每个阶段都有 `.done` 断点标记可续跑；进度记录见 `docs/LFS-progress.md`，路线与工期见 `docs/qianyu-LFS路线图.md`
+
+| 阶段 | 脚本 | 状态 |
+| --- | --- | --- |
+| 0 源码准备（94 包 + 6.8.12 内核校验） | `lfs-s0-*.sh` / `lfs-kernel-parallel.sh` / `lfs-s0-verify.sh` | ✅ |
+| 1 交叉工具链（第 5 章） | `lfs-s1-toolchain.sh` | ✅ |
+| 2 临时工具 + binutils/gcc pass2（第 6 章） | `lfs-s2-ch6.sh` | ✅ |
+| 3 chroot 基础系统（第 7 章） | `lfs-s3-ch7.sh` + `lfs-s3-ch7-inner.sh` | ✅ |
+| 4 最终系统（第 8 章，分批） | `lfs-s4-chroot-run.sh` + `lfs-s4-ch8*-inner.sh` | 🚧 进行中 |
+| 5 qianyu 定制（主题/中文/Rust 工具/去 Ubuntu 字样） | — | 待开始 |
+| 6 打包 qianyu-1.2 ISO + 虚拟机验证 | — | 待开始 |
+
 ## 目录结构
 
 ```
-overlay/   直接叠加到 Ubuntu 根文件系统的全部定制文件（/etc、/usr 等）
-scripts/   构建与各轮修复脚本（build-in-wsl.sh 为构建入口：extract → unsquash → chroot → overlay → repack → mkiso）
-docs/      qianyu 交付说明（修复清单、验证记录、已知边界、校验值）
+overlay/   直接叠加到 Ubuntu 根文件系统的全部定制文件（/etc、/usr 等，1.1 LTS 使用）
+scripts/   构建与各轮修复脚本（build-in-wsl.sh 为 1.1 构建入口；lfs-*.sh 为 1.2 LFS 路线各阶段脚本）
+docs/      qianyu 交付说明、LFS 路线图与进度（LFS-progress.md）
 vm/        调试用 VirtualBox 截图
 ```
 

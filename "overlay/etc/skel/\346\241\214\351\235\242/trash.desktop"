@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=回收站
+Name[en]=Trash
+Comment=查看与还原已删除的文件
+Exec=dolphin trash:/
+Icon=qianyu-trash
+Terminal=false
+Categories=System;FileTools;
