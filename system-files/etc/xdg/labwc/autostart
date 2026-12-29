@@ -27,6 +27,20 @@ if [ -f /etc/qianyu/demo-terminal ] && [ -x /usr/bin/qianyu-terminal ]; then
   ( sleep 2; /usr/bin/qianyu-terminal >> "$LOG" 2>&1 ) &
 fi
 
+# 2.6) 调试用：存在 /etc/qianyu/demo-files / demo-settings / demo-help 时按间隔自动拉起对应应用（默认不存在）
+if [ -f /etc/qianyu/demo-files ] && [ -x /usr/bin/qianyu-files ]; then
+  ( sleep 2; /usr/bin/qianyu-files >> "$LOG" 2>&1 ) &
+fi
+if [ -f /etc/qianyu/demo-settings ] && [ -x /usr/bin/qianyu-settings ]; then
+  ( sleep 22; /usr/bin/qianyu-settings >> "$LOG" 2>&1 ) &
+fi
+if [ -f /etc/qianyu/demo-help ] && [ -x /usr/bin/qianyu-help-gui ]; then
+  ( sleep 42; /usr/bin/qianyu-help-gui >> "$LOG" 2>&1 ) &
+fi
+if [ -f /etc/qianyu/demo-notice ] && [ -x /usr/bin/qianyu-notice ]; then
+  ( sleep 62; /usr/bin/qianyu-notice "火狐浏览器" "火狐浏览器（Firefox）尚未安装到本系统。\n安装完成后再次点击桌面图标，将自动使用中文搜索主页，并恢复上次未关闭的标签页。" "browser" >> "$LOG" 2>&1 ) &
+fi
+
 # 3) 兼容旧组件（存在才启动，避免重复）
 if [ -x /usr/bin/qianyu-wallpaper ] && [ ! -x /usr/bin/qianyu-desktop ]; then
   /usr/bin/qianyu-wallpaper >> "$LOG" 2>&1 &

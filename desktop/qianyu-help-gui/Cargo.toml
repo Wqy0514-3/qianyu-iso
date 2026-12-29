@@ -1,0 +1,15 @@
+[package]
+name = "qianyu-help-gui"
+version = "1.0.0"
+edition = "2021"
+description = "qianyu 1.0.0 使用手册（图形版）—— 读取 /usr/share/qianyu/docs 系统介绍与教程，全中文、不乱码、可被 Agent 定位"
+
+[dependencies]
+qianyu-ui = { path = "../qianyu-ui" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

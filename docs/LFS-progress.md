@@ -166,3 +166,20 @@ ew_id（应含 buffer_id 共 6 个 u32）
 ### 下一步（阶段 5 续）
 - 基于 qianyu-ui 继续补齐：`qianyu-files`（文件管理器/回收站，--trash 模式）、`qianyu-settings`（外观/输入法/模块/环境变量/开源软件致谢）、`qianyu-help-gui`（使用手册）、`qianyu-browser`（Firefox 入口）
 - 接入 Firefox、fcitx5 中文输入法（可切换）、Waydroid（APK 双击安装+右键打开/卸载/权限）、Wine（EXE 双击安装+右键卸载）、DEB 安装器、桌面右键菜单全中文、linux-firmware、最终 ISO
+### 阶段 5 续（2026-12-29 第三轮）：文件管理器 / 系统设置 / 使用手册 / 提示窗 / 浏览器入口 ✅
+
+1. **文件管理器 `desktop/qianyu-files`（507KB）**：
+   - 浅色现代可爱主题（奶白 + 莓粉），左侧 8 项位置栏（主目录/桌面/文档/下载/图片/音乐/视频/回收站），当前目录高亮；工具栏「← 上一级 / 主目录 / 新建文件夹 / 移到回收站」（回收站模式变为「还原所选 / 清空回收站」）；路径胶囊显示 `主目录（/root）` 或 `~/子目录`
+   - 列表行高 38：文件夹与按扩展名着色的文件图标、名称、大小/类型；双击打开目录（420ms 双击判定）、单击选中、Delete 移到回收站、Backspace/Enter/方向键导航、滚轮滚动、滚动条、底部状态栏
+   - 回收站遵循 FreeDesktop 规范 `~/.local/share/Trash/{files,info}`，写入 `[Trash Info] Path=… DeletionDate=…`，还原时按 info 的 Path 移回；`--trash` 直接打开回收站；`--version`
+   - 修复：侧栏「回收站」在普通模式下被误判为当前目录（side_path(8)=home 导致）→ 改为按 kind 8 单独判断；路径文案改为「主目录（/root）」
+2. **系统设置 `desktop/qianyu-settings`（435KB）**：左栏 6 项——外观（三套壁纸卡片：莓粉晨光/薄荷晴空/暮光葡萄，单击写 `~/.config/qianyu/wallpaper` 并通知桌面壳实时重绘，当前项标「使用中」）、输入法（开源中文输入法说明 + fcitx5 拼音 / IBus 二选一，写入 `~/.config/qianyu/input-method`）、环境变量（三级配置说明 + 扫描 `/etc/qianyu/env.d/*.sh` 与 `~/.qianyu/env.sh` + 当前会话关键变量）、系统模块（读取 `/etc/qianyu/modules/*/meta` 列出全部模块）、关于本系统（蒙阴乾羽网络科技有限公司 / qy@qycn.cc / qy69.cn / 内核版本）、开源软件（24 项组件与许可协议，可滚动，滚轮/方向键/PgUp/PgDn 支持）；卡片宽度按窗口自适应
+3. **使用手册 `desktop/qianyu-help-gui`（411KB）**：启动时解析 `/usr/share/qianyu/docs/*.md`（与 Agent 读取同一份文档），左侧目录（自动列出文件 + 内置「关于公司与系统」页），右侧白色圆角卡片中文排版（标题分级、去 markdown 标记），滚轮/键鼠滚动 + 滚动条
+4. **提示窗 `desktop/qianyu-notice`（383KB）**：供脚本调用的轻量中文提示窗口（标题/正文/图标/「好的」按钮，正文自动换行、窗口高度自适应，任意点击或按键关闭）
+5. **浏览器入口 `system-files/usr/bin/qianyu-browser`**：定位 Firefox（/usr/bin/firefox 等）；未安装时调用 `qianyu-notice` 弹出中文提示；已安装时准备独立配置档 `~/.mozilla/firefox/qianyu.default` 并写入 `user.js`：恢复上次会话（`browser.startup.page=3`）、主页 `about:home`（中文搜索主页，不设公司官网）、关闭英文欢迎页、`intl.locale.requested=zh-CN`、关闭遥测、`browser.tabs.inTitlebar=1`（保证窗口按钮可见可点）；`MOZ_ENABLE_WAYLAND=1` + fcitx5 输入法环境变量
+6. **autostart 调试钩子**：新增 `demo-files / demo-settings / demo-help / demo-notice` 标记（默认不存在），验证后已全部删除并重建干净镜像
+7. **虚拟机实测**（`lfs-cache/vm-shot-s5-files1.png`、`vm-shot-s5-set1.png`、`vm-shot-s5-notice1.png`、`vm-shot-s5-apps1..3.png`、`vm-shot-s5-clean-apps.png`）：文件管理器、系统设置（外观页三张壁纸卡片完整可见）、使用手册（目录 + 系统介绍排版 + 滚动条）、提示窗（火狐浏览器未安装提示，中文换行正常）均在真实 Wayland 桌面正常渲染；清理标记后默认桌面仅回收站/浏览器/文件管理器/终端四个图标
+
+### 下一步（阶段 5 续）
+- 补齐运行环境库栈并接入 Firefox 火狐浏览器（需 GTK3/NSS 等依赖）、fcitx5 开源中文输入法（可换）、Waydroid（APK 双击安装 + 右键 打开/卸载/权限）、Wine（EXE 双击安装 + 右键卸载）、DEB 安装器
+- 桌面右键菜单全中文、linux-firmware 全量驱动、最终 ISO 与开源仓库同步

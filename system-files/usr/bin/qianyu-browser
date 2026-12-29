@@ -1,0 +1,94 @@
+#!/bin/sh
+# qianyu-browser — qianyu 1.0.0 火狐浏览器启动入口（模块：browser）
+# 行为约定（用户长期约束）：
+#   1) 首次打开进入「中文搜索主页」（about:home / 新标签页），不默认打开公司官网；
+#   2) 之后打开自动恢复上次未关闭的标签页（browser.startup.page = 3）；
+#   3) 全中文界面（intl.locale.requested = zh-CN），Wayland 原生运行 + fcitx5 中文输入；
+#   4) 若 Firefox 尚未安装，弹出中文提示窗口（qianyu-notice），不会静默失败。
+# 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
+
+LOG=/var/log/qianyu/app.log
+BIN=""
+for c in /usr/bin/firefox /usr/local/bin/firefox /opt/firefox/firefox /usr/lib/firefox/firefox; do
+  if [ -x "$c" ]; then BIN="$c"; break; fi
+done
+
+if [ -z "$BIN" ]; then
+  echo "[$(date '+%F %T')] qianyu-browser: 未找到火狐浏览器（Firefox）" >> "$LOG"
+  if [ -x /usr/bin/qianyu-notice ]; then
+    exec /usr/bin/qianyu-notice "火狐浏览器" "火狐浏览器（Firefox）尚未安装到本系统。\n安装完成后再次点击桌面图标，将自动使用中文搜索主页，并恢复上次未关闭的标签页。" "browser"
+  fi
+  echo "火狐浏览器（Firefox）尚未安装。" >&2
+  exit 1
+fi
+
+# Wayland 原生 + 中文输入法（fcitx5，可在系统设置更换）
+export MOZ_ENABLE_WAYLAND=1
+export GDK_BACKEND=wayland
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS="@im=fcitx"
+export LANG=zh_CN.UTF-8
+export LANGUAGE=zh_CN:zh
+
+FFHOME="$HOME/.mozilla/firefox"
+PROFILE="$FFHOME/qianyu.default"
+mkdir -p "$PROFILE"
+
+# 写入用户偏好（每次启动补齐缺失项，不覆盖用户后续修改）
+USERJS="$PROFILE/user.js"
+if ! grep -q 'qianyu 1.0.0 默认偏好' "$USERJS" 2>/dev/null; then
+  cat >> "$USERJS" <<'EOF'
+// ——— qianyu 1.0.0 默认偏好 ———
+// 恢复上次未关闭的标签页（首次打开无历史会话时显示新标签页/搜索主页）
+user_pref("browser.startup.page", 3);
+// 主页：中文搜索主页（新标签页），不设置为任何公司官网
+user_pref("browser.startup.homepage", "about:home");
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("startup.homepage_welcome_url", "");
+user_pref("startup.homepage_welcome_url.additional", "");
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.newtabpage.enabled", true);
+user_pref("browser.newtab.preload", true);
+// 全中文界面
+user_pref("intl.locale.requested", "zh-CN");
+user_pref("intl.accept_languages", "zh-CN, zh, en");
+// 关闭多标签时直接关闭，不弹英文确认框
+user_pref("browser.tabs.warnOnClose", false);
+user_pref("browser.warnOnQuit", false);
+// 缩放
+user_pref("layout.css.devPixelsPerPx", "1.0");
+// 隐私：不发送遥测/研究数据
+user_pref("datareporting.healthreport.uploadEnabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("toolkit.telemetry.enabled", false);
+user_pref("browser.ping-centre.telemetry", false);
+user_pref("app.shield.optoutstudies.enabled", false);
+user_pref("browser.discovery.enabled", false);
+// 窗口按钮与标题栏（Wayland 下由 Firefox 自绘标题栏，保证最小化/最大化/关闭可见可点）
+user_pref("browser.tabs.inTitlebar", 1);
+EOF
+fi
+
+# 确保 profiles.ini 指向 qianyu.default
+if [ ! -f "$FFHOME/profiles.ini" ] || ! grep -q 'qianyu.default' "$FFHOME/profiles.ini"; then
+  cat > "$FFHOME/profiles.ini" <<'EOF'
+[General]
+StartWithLastProfile=1
+Version=2
+
+[Profile0]
+Name=default
+IsRelative=1
+Path=qianyu.default
+Default=1
+EOF
+  cat > "$FFHOME/installs.ini" <<'EOF'
+[4F96D1932A9F858E]
+Default=qianyu.default
+Locked=1
+EOF
+fi
+
+echo "[$(date '+%F %T')] qianyu-browser: 启动 $BIN（MOZ_ENABLE_WAYLAND=1，恢复上次会话）" >> "$LOG"
+exec "$BIN" --profile "$PROFILE" "$@"

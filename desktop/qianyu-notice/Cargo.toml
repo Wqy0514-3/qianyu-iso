@@ -1,0 +1,15 @@
+[package]
+name = "qianyu-notice"
+version = "1.0.0"
+edition = "2021"
+description = "qianyu 1.0.0 轻量中文提示窗口（供脚本调用：qianyu-notice 标题 正文）"
+
+[dependencies]
+qianyu-ui = { path = "../qianyu-ui" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

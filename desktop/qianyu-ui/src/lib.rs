@@ -201,6 +201,20 @@ pub unsafe fn clip_rect(cr: *mut c_void, x: f64, y: f64, w: f64, h: f64) {
     cairo_clip(cr);
 }
 
+/// 保存 / 恢复 cairo 绘图状态（裁剪、变换等）
+pub unsafe fn save(cr: *mut c_void) {
+    cairo_save(cr);
+}
+pub unsafe fn restore(cr: *mut c_void) {
+    cairo_restore(cr);
+}
+
+pub unsafe fn fill_rect(cr: *mut c_void, x: f64, y: f64, w: f64, h: f64, c: Col) {
+    set_col(cr, c);
+    cairo_rectangle(cr, x, y, w, h);
+    cairo_fill(cr);
+}
+
 /// 纯色背景（整窗）
 pub unsafe fn fill_bg(cr: *mut c_void, w: i32, h: i32, c: Col) {
     set_col(cr, c);
