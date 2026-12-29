@@ -67,6 +67,13 @@ user_pref("app.shield.optoutstudies.enabled", false);
 user_pref("browser.discovery.enabled", false);
 // 窗口按钮与标题栏（Wayland 下由 Firefox 自绘标题栏，保证最小化/最大化/关闭可见可点）
 user_pref("browser.tabs.inTitlebar", 1);
+// 搜索区域设为 CN，默认中文搜索引擎（百度）
+user_pref("browser.search.region", "CN");
+// 新标签页不显示书签工具栏，界面更简洁
+user_pref("browser.toolbars.bookmarks.visibility", "never");
+user_pref("browser.newtabpage.activity-stream.showSponsored", false);
+user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+user_pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
 EOF
 fi
 

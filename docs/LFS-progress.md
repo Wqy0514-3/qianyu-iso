@@ -183,3 +183,22 @@ ew_id（应含 buffer_id 共 6 个 u32）
 ### 下一步（阶段 5 续）
 - 补齐运行环境库栈并接入 Firefox 火狐浏览器（需 GTK3/NSS 等依赖）、fcitx5 开源中文输入法（可换）、Waydroid（APK 双击安装 + 右键 打开/卸载/权限）、Wine（EXE 双击安装 + 右键卸载）、DEB 安装器
 - 桌面右键菜单全中文、linux-firmware 全量驱动、最终 ISO 与开源仓库同步
+
+### 阶段 6（2026-12-29 第四轮）：火狐浏览器（Firefox ESR 153.9）在 Wayland 桌面跑通 ✅
+
+1. **运行库栈（全部源码编译进 LFS，chroot 内构建）**：
+   - 批次 B1（`scripts/lfs-s6-b1-inner.sh`）：xtrans 1.6.0、xorgproto 2025.1、libXau、libXdmcp、xcb-proto、libxcb 1.17.0、libX11 1.8.13、libXext、libXrender、libXfixes、libXi、libXtst、libXrandr、libXcursor、libXcomposite、libXdamage、libXinerama、alsa-lib 1.2.16.1、sqlite 3.46.1、libepoxy 1.5.10（X11+GLX+EGL）、atk 2.36.0、at-spi2-core 2.61.0、shared-mime-info 2.4、gdk-pixbuf 2.44.6（生成 loaders.cache）；iso-codes 从 Debian 包解包补充
+   - 批次 B2（`scripts/lfs-s6-b2-inner.sh`）：GTK 3.24.49、NSPR 4.41（`--enable-64bit --target=x86_64-pc-linux-gnu`）、NSS 3.134（gyp+ninja 构建，安装 `dist/Release/lib/*.so*` → `/usr/lib`、`dist/public/nss/*.h` → `/usr/include/nss`、certutil/pk12util → `/usr/bin`；构建前从 Debian 包解出 gyp 0.16.2 与 python3-packaging）、libevent 2.1.12、libvpx 1.12.0（无 yasm 时 `--target=generic-gnu`，产出 libvpx.so.7）
+   - 批次 B3（`scripts/lfs-s6-b3-inner.sh`）：**重编 cairo 1.18.6 启用 Xlib/XCB 后端**（`-Dxlib=enabled -Dxcb=enabled`，生成 cairo-xlib.pc/cairo-xcb.pc），**重编 GTK 3.24.49 同时启用 X11+Wayland 后端**（`-Dx11_backend=true -Dwayland_backend=true`）。原因：仅 Wayland 后端的 GTK 缺少 `gdk_x11_display_get_xdisplay` 等符号，Firefox 的 libxul 会报 `undefined symbol: gdk_x11_display_get_xdisplay` 而无法加载 XPCOM
+2. **Firefox ESR 153.9（bookworm 安全版 deb，glibc≤2.35 要求，兼容 LFS glibc 2.40）**：解包到 `/usr/lib/firefox-esr`、`/usr/bin/firefox` 包装脚本；加入 **简体中文语言包** `firefox-esr-l10n-zh-cn_153.9.0esr-1~deb12u1_all.deb` → `/usr/lib/firefox-esr/browser/extensions/langpack-zh-CN@firefox-esr.mozilla.org.xpi`，配合 `intl.locale.requested=zh-CN` 实现全中文界面（标签页、菜单、新标签页、百度搜索）
+3. **`system-files/usr/bin/qianyu-browser` 更新**：`user.js` 增加 `browser.search.region=CN`、隐藏书签工具栏（`browser.toolbars.bookmarks.visibility=never`）、关闭新标签页推广内容；保留恢复上次会话（`browser.startup.page=3`）、主页 `about:home`（中文搜索主页，不跳转公司官网）、`browser.tabs.inTitlebar=1`（最小化/最大化/关闭按钮可见可点）、关闭遥测
+4. **autostart 调试钩子**：`demo-browser` / `demo-browser-url`（临时，验证后已删除）
+5. **虚拟机实测**（`lfs-cache/vm-shot-s6-browser4.png`、`vm-shot-s6-browser5.png`）：
+   - 火狐浏览器在 qianyu 桌面（labwc/Wayland）正常打开，窗口标题栏、最小化/最大化/关闭按钮清晰可见
+   - 中文界面完整：标签「新标签页」、地址栏「百度搜索，或者输入网址」、新标签页中文站点快捷方式（知乎/凤凰网/微博/携程/爱奇艺）
+   - 联网验证：`qianyu-browser https://qy69.cn` 正常加载蒙阴乾羽网络科技有限公司官网（HTTP/HTTPS、字体渲染中文正常）—— **火狐无法联网问题已修复**
+6. 踩坑：NSS 的 `build.sh` 输出在 `nss-3.134/dist/Release` 而非 `out/Release`（初版安装脚本目录判断错误，已修）；libvpx 1.12 不支持 `--disable-asm`（无汇编器改用 `--target=generic-gnu`）；cairo 无 Xlib 后端导致 GTK 只能是 Wayland-only，最终引发 Firefox 符号缺失，需回补 cairo Xlib → GTK X11+Wayland
+
+### 下一步（阶段 6 续）
+- 接入 fcitx5 开源中文输入法（可换）、Waydroid（APK 双击安装 + 右键 打开/卸载/权限）、Wine（EXE 双击安装 + 右键卸载）、DEB 安装器
+- 桌面右键菜单全中文、linux-firmware 全量驱动、最终 ISO 与开源仓库同步
