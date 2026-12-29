@@ -1,0 +1,2 @@
+#!/bin/bash
+curl -s --max-time 30 https://mirrors.tuna.tsinghua.edu.cn/debian/pool/main/b/boost1.74/ | grep -oE 'libboost-(iostreams|regex|system|filesystem|locale)[^"]*amd64\.deb' | sort -u | head -12

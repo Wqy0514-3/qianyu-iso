@@ -202,3 +202,28 @@ ew_id（应含 buffer_id 共 6 个 u32）
 ### 下一步（阶段 6 续）
 - 接入 fcitx5 开源中文输入法（可换）、Waydroid（APK 双击安装 + 右键 打开/卸载/权限）、Wine（EXE 双击安装 + 右键卸载）、DEB 安装器
 - 桌面右键菜单全中文、linux-firmware 全量驱动、最终 ISO 与开源仓库同步
+
+### 阶段 6 续（2026-12-29 第五轮）：开源中文输入法 fcitx5 + 拼音在 Wayland 桌面跑通 ✅
+
+1. **fcitx5 5.0.21 + 拼音输入法（bookworm 版 deb 解包安装，TUNA 镜像）**：
+   - 核心：fcitx5、fcitx5-data、fcitx5-modules（含 dbus/wayland/waylandim/xim/classicui/keyboard/unicode 等插件）、libfcitx5{core7,config6,utils2,gclient2}
+   - 中文输入：fcitx5-chinese-addons、fcitx5-chinese-addons-data、fcitx5-pinyin、fcitx5-module-punctuation、fcitx5-module-fullwidth、libime{core0,pinyin0,table0,data,data-language-model}、libopencc1.1 + libopencc-data
+   - 运行库补齐：libfmt9、libuv1、libxcb-util1、libxcb-ewmh2、libxcb-icccm4、libxcb-keysyms1、libxcb-imdkit1、libxkbfile1、libxkbcommon-x11-0、libenchant-2-2、libmarisa0、libjson-c5(libjson-c.so.5)、libboost-{iostreams,regex,system,filesystem,locale}1.74.0
+   - Debian 库目录 `/usr/lib/x86_64-linux-gnu` 写入 `/etc/ld.so.conf.d/debian-compat.conf` 并 `ldconfig`；GTK3 输入法模块 `im-fcitx5.so` 复制到 `/usr/lib/gtk-3.0/3.0.0/immodules/` 并用 `gtk-query-immodules-3.0` 生成 `immodules.cache`（含 fcitx5 项）
+   - 下载/解包脚本：`scripts/lfs-s6-dl-fcitx.sh`、`scripts/lfs-s6-fcitx-extract{,2,3,4}.sh`；校验脚本 `scripts/lfs-s6-fcitx-check{,2,3}-inner.sh`、`lfs-s6-fcitx-final-inner.sh`
+2. **会话集成**：
+   - `system-files/usr/bin/qianyu-session`：新增**会话级 D-Bus**（`dbus-launch --sh-syntax`，无 /etc/machine-id 时 `dbus-uuidgen --ensure`）——fcitx5 通过会话总线与客户端通信，缺 D-Bus 时虽能启动但不接管按键；新增输入法环境变量：fcitx5 模式 `INPUT_METHOD=fcitx / GTK_IM_MODULE=wayland / XMODIFIERS=@im=fcitx / SDL_IM_MODULE=fcitx`，IBus 模式（用户选择且已安装 ibus-daemon 时）切换为 ibus 变量
+   - **关键经验**：在 labwc（支持 text-input-v3 + input-method-v2 + input-popup-surface）下，GTK/Firefox 必须走 Wayland 原生输入（`GTK_IM_MODULE=wayland`），由 fcitx5 的 waylandim 插件处理并通过 input-popup-surface 绘制候选窗；若强制 `GTK_IM_MODULE=fcitx`（旧 GtkIMContext + dbus 前端），虽然能输入中文但 classicui 依赖 zwp_input_panel_v1，labwc 不支持 → **候选词窗口不可见**
+   - `system-files/usr/bin/qianyu-browser`：去掉 `GTK_IM_MODULE=fcitx/QT_IM_MODULE=fcitx`，改为 `GTK_IM_MODULE=wayland`、`XMODIFIERS=@im=fcitx`、`INPUT_METHOD=fcitx`
+   - `system-files/etc/xdg/labwc/autostart`：按 `~/.config/qianyu/input-method` 选择启动 fcitx5 或 ibus-daemon（不可用时回退 fcitx5）
+   - 默认输入法配置 `system-files/etc/xdg/fcitx5/profile`：分组「默认」= keyboard-us + pinyin，默认引擎 pinyin，Ctrl+空格 切换中英文
+3. **现代可爱简约候选窗主题（乾羽·莓粉）**：`system-files/usr/share/fcitx5/themes/qianyu/{theme.conf,panel.png,highlight.png}`（奶白圆角卡片 + 莓粉描边 + 莓粉高亮候选，Noto Sans CJK SC 11；PNG 由 `scripts/gen-fcitx-theme.py` 纯标准库生成）+ `system-files/etc/xdg/fcitx5/conf/classicui.conf` 指定 Theme=qianyu
+4. **虚拟机实测**（`lfs-cache/vm-shot-s6-ime*.png`）：
+   - `vm-shot-s6-ime4/5.png`（第一阶段 GTK_IM_MODULE=fcitx + D-Bus）：Ctrl+空格 切换成功，输入 `nihao` 出现下划线预编辑，空格上屏「你好」——但无候选窗
+   - `vm-shot-s6-ime7/8.png`（改为 GTK_IM_MODULE=wayland）：输入 `zhongguo` 预编辑 + **候选列表窗可见**（中国/种过/中/重/…），空格上屏「中国」
+   - `vm-shot-s6-ime9.png`（主题生效）：候选窗变为白底圆角卡片 + 莓粉边框，首候选莓粉高亮，界面风格与桌面一致
+   - 验证用临时标记与测试页已删除，干净镜像已重新生成并部署
+
+### 下一步（阶段 6 续）
+- Waydroid（APK 双击安装 + 桌面快捷方式 + 右键 打开/卸载/权限管理）、Wine（EXE 双击安装 + 右键卸载）、DEB 安装器
+- 桌面右键菜单全中文、linux-firmware 全量驱动、最终 ISO 与开源仓库同步

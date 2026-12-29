@@ -4,8 +4,12 @@
 QIANYU_DESKTOP_DIR=/etc/qianyu/desktop
 LOG=/var/log/qianyu/session.log
 
-# 1) 中文输入法（开源，默认 fcitx5；用户可在系统设置中更换）
-if [ -x /usr/bin/fcitx5 ]; then
+# 1) 中文输入法（开源，默认 fcitx5 拼音；用户可在「系统设置 → 输入法」中更换，不可用时自动回退 fcitx5）
+QIANYU_IM=$(cat "$HOME/.config/qianyu/input-method" 2>/dev/null || echo fcitx5)
+if [ "$QIANYU_IM" = "ibus" ] && [ -x /usr/bin/ibus-daemon ]; then
+  echo "[$(date '+%F %T')] 启动输入法 ibus（用户选择）" >> "$LOG"
+  /usr/bin/ibus-daemon -drx >> "$LOG" 2>&1 &
+elif [ -x /usr/bin/fcitx5 ]; then
   echo "[$(date '+%F %T')] 启动输入法 fcitx5" >> "$LOG"
   /usr/bin/fcitx5 -d >> "$LOG" 2>&1 &
 fi

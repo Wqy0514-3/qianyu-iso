@@ -8,6 +8,14 @@ UID_NUM=$(id -u)
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$UID_NUM}"
 mkdir -p "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
+# 会话级 D-Bus（fcitx5 输入法、文件预览等桌面组件通过会话总线通信）
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -x /usr/bin/dbus-launch ]; then
+  if [ ! -s /etc/machine-id ] && command -v dbus-uuidgen >/dev/null 2>&1; then
+    dbus-uuidgen --ensure=/etc/machine-id 2>/dev/null || true
+  fi
+  eval "$(dbus-launch --sh-syntax)"
+  export DBUS_SESSION_BUS_ADDRESS DBUS_SESSION_BUS_PID
+fi
 export XDG_SESSION_TYPE=wayland
 export XDG_CURRENT_DESKTOP=qianyu
 export XDG_SESSION_DESKTOP=qianyu
@@ -30,6 +38,25 @@ export GDK_BACKEND=wayland
 export QT_QPA_PLATFORM=wayland
 export SDL_VIDEODRIVER=wayland
 export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+# 中文输入法框架（默认开源 fcitx5，输入法引擎可在「系统设置 → 输入法」中更换）
+QIANYU_IM=$(cat "$HOME/.config/qianyu/input-method" 2>/dev/null || echo fcitx5)
+if [ "$QIANYU_IM" = "ibus" ] && [ -x /usr/bin/ibus-daemon ]; then
+  export INPUT_METHOD=ibus
+  export GTK_IM_MODULE=ibus
+  export QT_IM_MODULE=ibus
+  export XMODIFIERS=@im=ibus
+  export SDL_IM_MODULE=ibus
+  export GLFW_IM_MODULE=ibus
+else
+  # Wayland 原生输入：GTK/Firefox 通过 text-input-v3 协议把输入交给 fcitx5，
+  # 候选词窗口由 fcitx5 通过 input-popup-surface 绘制（labwc 支持）；X11 应用走 XIM。
+  export INPUT_METHOD=fcitx
+  export GTK_IM_MODULE=wayland
+  export XMODIFIERS=@im=fcitx
+  export SDL_IM_MODULE=fcitx
+  export GLFW_IM_MODULE=ibus
+fi
 
 # 用户级与系统级环境变量（/etc/qianyu/env.d/*.sh、~/.qianyu/env.sh）
 for f in /etc/qianyu/env.d/*.sh "$HOME/.qianyu/env.sh"; do

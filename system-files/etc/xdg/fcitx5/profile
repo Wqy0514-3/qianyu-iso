@@ -1,0 +1,26 @@
+# qianyu 1.0.0 默认输入法配置（开源 fcitx5 中文拼音）
+# 引擎：拼音（pinyin）+ 英语键盘（keyboard-us），可用 Ctrl+空格 切换中英文。
+# 用户可在「系统设置 → 输入法」中更换输入法框架（fcitx5 / IBus）。
+
+[Groups/0]
+# Group Name
+Name=默认
+# Layout
+Default Layout=us
+# Default Input Method
+DefaultIM=pinyin
+
+[Groups/0/Items/0]
+# Name
+Name=keyboard-us
+# Layout
+Layout=
+
+[Groups/0/Items/1]
+# Name
+Name=pinyin
+# Layout
+Layout=
+
+[GroupOrder]
+0=默认
