@@ -73,6 +73,15 @@ if [ -f /etc/qianyu/demo-exe ] && [ -x /usr/bin/qianyu-exe ]; then
   fi
 fi
 
+# 调试用：存在 /etc/qianyu/demo-android 时自动运行其中记录路径的安卓测试脚本（默认不存在）
+if [ -f /etc/qianyu/demo-android ]; then
+  DEMO_ANDROID=$(cat /etc/qianyu/demo-android)
+  if [ -n "$DEMO_ANDROID" ] && [ -x "$DEMO_ANDROID" ]; then
+    echo "[$(date '+%F %T')] 调试：运行安卓测试脚本 $DEMO_ANDROID" >> "$LOG"
+    ( sleep 3; "$DEMO_ANDROID" >> "$LOG" 2>&1 ) &
+  fi
+fi
+
 # 3) 兼容旧组件（存在才启动，避免重复）
 if [ -x /usr/bin/qianyu-wallpaper ] && [ ! -x /usr/bin/qianyu-desktop ]; then
   /usr/bin/qianyu-wallpaper >> "$LOG" 2>&1 &

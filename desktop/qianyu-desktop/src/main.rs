@@ -1654,7 +1654,7 @@ fn render_ls(wl: &mut Wl, ls: &mut LS, kind: Kind, sc: &Scene, dyns: &[DynIcon])
             Kind::Panel => draw_panel(cr, w as f64, h as f64, sc),
             Kind::MenuStart => draw_menu_start(cr, w as f64, h as f64, sc),
             Kind::MenuPower => draw_menu_power(cr, w as f64, h as f64, sc),
-            Kind::MenuCtx(icon) => draw_menu_ctx(cr, w as f64, h as f64, sc, icon),
+            Kind::MenuCtx(icon) => draw_menu_ctx(cr, w as f64, h as f64, sc, icon, dyns),
         }
         cairo_destroy(cr);
         cairo_surface_flush(surf);
@@ -1699,10 +1699,25 @@ const CTX_PAD: i32 = 10;
 const CTX_DESKTOP: [&str; 5] = ["更换壁纸", "打开终端", "打开文件管理器", "系统设置", "刷新桌面"];
 const CTX_ICON: [&str; 3] = ["打开", "属性", "刷新桌面"];
 const CTX_DYN: [&str; 4] = ["打开", "卸载", "属性", "刷新桌面"];
+const CTX_DYN_APK: [&str; 5] = ["打开", "权限管理", "卸载", "属性", "刷新桌面"];
 
-fn ctx_rows(icon: i32) -> &'static [&'static str] {
-    if icon >= 4 {
-        &CTX_DYN
+// 该桌面图标是否为安卓应用（决定右键菜单是否带「权限管理」）
+fn icon_is_apk(dyns: &[DynIcon], icon: i32) -> bool {
+    if icon >= ICONS.len() as i32 {
+        if let Some(d) = dyns.get((icon - ICONS.len() as i32) as usize) {
+            return d.icon == "apk";
+        }
+    }
+    false
+}
+
+fn ctx_rows(dyns: &[DynIcon], icon: i32) -> &'static [&'static str] {
+    if icon >= ICONS.len() as i32 {
+        if icon_is_apk(dyns, icon) {
+            &CTX_DYN_APK
+        } else {
+            &CTX_DYN
+        }
     } else if icon >= 0 {
         &CTX_ICON
     } else {
@@ -1710,12 +1725,12 @@ fn ctx_rows(icon: i32) -> &'static [&'static str] {
     }
 }
 
-fn ctx_h(icon: i32) -> i32 {
-    CTX_PAD * 2 + ctx_rows(icon).len() as i32 * CTX_ROW
+fn ctx_h(dyns: &[DynIcon], icon: i32) -> i32 {
+    CTX_PAD * 2 + ctx_rows(dyns, icon).len() as i32 * CTX_ROW
 }
 
-fn hit_menu_ctx(icon: i32, x: f64, y: f64) -> i32 {
-    let n = ctx_rows(icon).len() as i32;
+fn hit_menu_ctx(dyns: &[DynIcon], icon: i32, x: f64, y: f64) -> i32 {
+    let n = ctx_rows(dyns, icon).len() as i32;
     for i in 0..n {
         let y0 = CTX_PAD as f64 + i as f64 * CTX_ROW as f64;
         if x >= 8.0 && x <= CTX_W as f64 - 8.0 && y >= y0 && y <= y0 + CTX_ROW as f64 {
@@ -1725,12 +1740,12 @@ fn hit_menu_ctx(icon: i32, x: f64, y: f64) -> i32 {
     -1
 }
 
-unsafe fn draw_menu_ctx(cr: *mut c_void, w: f64, h: f64, sc: &Scene, icon: i32) {
+unsafe fn draw_menu_ctx(cr: *mut c_void, w: f64, h: f64, sc: &Scene, icon: i32, dyns: &[DynIcon]) {
     let r = 18.0;
     fill_rrect(cr, 0.0, 5.0, w, h - 7.0, r, hx(0x7A4A62, 0.16));
     fill_rrect(cr, 0.0, 0.0, w, h - 4.0, r, hx(0xFFFBFD, 0.985));
     stroke_rrect(cr, 0.5, 0.5, w - 1.0, h - 5.0, r, hx(0xF6D3E2, 0.95), 1.0);
-    let rows = ctx_rows(icon);
+    let rows = ctx_rows(dyns, icon);
     for (i, label) in rows.iter().enumerate() {
         let y = CTX_PAD as f64 + i as f64 * CTX_ROW as f64;
         if sc.hover_menu == i as i32 {
@@ -1743,6 +1758,7 @@ unsafe fn draw_menu_ctx(cr: *mut c_void, w: f64, h: f64, sc: &Scene, icon: i32) 
             "系统设置" => 0xB39CFF,
             "刷新桌面" => 0x86C5FF,
             "打开" => 0xFF94BE,
+            "权限管理" => 0x62C9A2,
             "卸载" => 0xFF7A9B,
             _ => 0x7FD3BD,
         };
@@ -1943,7 +1959,7 @@ impl App {
             MenuKind::Start => (MENU_W, MENU_H, 1 | 4, (74, 0, 0, 26), "qianyu-menu"),
             MenuKind::Power => (PWR_W, PWR_H, 1 | 8, (74, 24, 0, 0), "qianyu-power"),
             MenuKind::Ctx { x, y, icon } => {
-                let h = ctx_h(icon);
+                let h = ctx_h(&self.dyns, icon);
                 let sw = if self.desktop.w > 0 { self.desktop.w } else { 1280 };
                 let sh = if self.desktop.h > 0 { self.desktop.h } else { 800 };
                 let cx = x.clamp(8, (sw - CTX_W - 8).max(8));
@@ -2003,7 +2019,7 @@ impl App {
                                 -1
                             }
                         }
-                        MenuKind::Ctx { icon, .. } => hit_menu_ctx(icon, self.px, self.py),
+                        MenuKind::Ctx { icon, .. } => hit_menu_ctx(&self.dyns, icon, self.px, self.py),
                     };
                 }
             }
@@ -2060,7 +2076,7 @@ impl App {
         } else if let Some(m) = self.menu.as_ref() {
             if m.alive && focus == m.wl_surface {
                 if let MenuKind::Ctx { icon, .. } = self.menu_kind {
-                    let idx = hit_menu_ctx(icon, self.px, self.py);
+                    let idx = hit_menu_ctx(&self.dyns, icon, self.px, self.py);
                     self.close_menu();
                     self.ctx_action(icon, idx);
                     return;
@@ -2099,9 +2115,44 @@ impl App {
             return;
         }
         if icon >= ICONS.len() as i32 {
-            // 动态桌面快捷方式（安装的应用）：打开 / 卸载 / 属性 / 刷新
+            // 动态桌面快捷方式（安装的应用）
             let j = (icon - ICONS.len() as i32) as usize;
             let Some(d) = self.dyns.get(j).cloned() else { return };
+            if d.icon == "apk" {
+                // 安卓应用：打开 / 权限管理 / 卸载 / 属性 / 刷新
+                match idx {
+                    0 => launch(&d.cmd),
+                    1 => launch(&format!("/usr/bin/qianyu-apk --permissions {} >> /var/log/qianyu/android.log 2>&1", d.slug)),
+                    2 => {
+                        let un = if d.uninst.is_empty() {
+                            format!("rm -f \"{}/{}.conf\"", dyn_dir().to_string_lossy(), d.slug)
+                        } else {
+                            d.uninst.clone()
+                        };
+                        launch(&un);
+                        let _ = fs::remove_file(dyn_dir().join(format!("{}.conf", d.slug)));
+                        self.dyns = load_dyns();
+                        self.dyn_sig = dyn_sig();
+                        self.desktop.dirty = true;
+                        launch(&format!("qianyu-notice \"已卸载\" \"已卸载应用：{}\\n应用与桌面快捷方式已一并清理。\" \"files\"", d.name));
+                    }
+                    3 => {
+                        let msg = format!(
+                            "名称：{}\\n标识：{}\\n启动命令：{}\\n卸载命令：{}\\n归属：qianyu {} 已安装安卓应用快捷方式\\n公司：蒙阴乾羽网络科技有限公司",
+                            d.name, d.slug, d.cmd, if d.uninst.is_empty() { "（无）" } else { &d.uninst }, VERSION
+                        );
+                        launch(&format!("qianyu-notice \"属性 - {}\" \"{}\" info", d.name, msg));
+                    }
+                    4 => {
+                        self.dyns = load_dyns();
+                        self.dyn_sig = dyn_sig();
+                        self.desktop.dirty = true;
+                    }
+                    _ => {}
+                }
+                return;
+            }
+            // 其他动态快捷方式（如 Windows 程序）：打开 / 卸载 / 属性 / 刷新
             match idx {
                 0 => launch(&d.cmd),
                 1 => {
@@ -2330,6 +2381,7 @@ fn preview(dir: &str) -> i32 {
         ("ctx-desktop.png", Scene { wp: 1, ..base }, false, -1),
         ("ctx-icon.png", Scene { wp: 2, ..base }, false, 1),
         ("ctx-dyn.png", Scene { wp: 0, ..base }, false, 4),
+        ("ctx-apk.png", Scene { wp: 2, ..base }, false, 5),
     ];
     let sample_dyns: Vec<DynIcon> = vec![
         DynIcon { slug: "demo-exe".into(), name: "示例软件".into(), cmd: "qianyu-exe --launch demo-exe".into(), uninst: "qianyu-exe --uninstall demo-exe".into(), icon: "exe".into() },
@@ -2360,7 +2412,7 @@ fn preview(dir: &str) -> i32 {
             if ctx >= -1 {
                 cairo_save(cr);
                 cairo_translate(cr, 430.0, 190.0);
-                draw_menu_ctx(cr, CTX_W as f64, ctx_h(ctx) as f64, &Scene { hover_menu: 1, ..sc }, ctx);
+                draw_menu_ctx(cr, CTX_W as f64, ctx_h(&sample_dyns, ctx) as f64, &Scene { hover_menu: 1, ..sc }, ctx, &sample_dyns);
                 cairo_restore(cr);
             }
             cairo_surface_flush(surf);

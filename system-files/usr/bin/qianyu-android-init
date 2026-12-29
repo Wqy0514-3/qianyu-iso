@@ -1,0 +1,53 @@
+#!/bin/bash
+# qianyu 1.0.0 —— 安卓（Waydroid）环境首次初始化（离线：镜像已内置于 /usr/share/waydroid-extra/images）
+LOG=/var/log/qianyu/waydroid-init.log
+mkdir -p /var/log/qianyu
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export HOME=/root
+echo "[$(date '+%F %T')] 开始初始化安卓环境 …" >> "$LOG"
+/usr/lib/waydroid/waydroid.py init -f >> "$LOG" 2>&1
+rc=$?
+# qianyu：默认使用纯软件渲染（ANGLE + SwiftShader Vulkan），
+# 避免在虚拟机 / 不支持的显卡上出现 EGL 无可用驱动导致安卓界面崩溃。
+if [ -f /var/lib/waydroid/waydroid_base.prop ]; then
+    /usr/bin/python3 - <<'PYEOF' >> "$LOG" 2>&1
+import configparser, os
+soft = {
+    "ro.hardware.gralloc": "default",
+    "ro.hardware.egl": "angle",
+    "ro.hardware.vulkan": "pastel",
+    "persist.graphics.egl": "angle",
+    "persist.waydroid.multi_windows": "true",
+}
+cfg_path = "/var/lib/waydroid/waydroid.cfg"
+if os.path.exists(cfg_path):
+    c = configparser.ConfigParser()
+    c.read(cfg_path)
+    if "properties" not in c:
+        c["properties"] = {}
+    for k, v in soft.items():
+        c["properties"][k] = v
+    with open(cfg_path, "w") as f:
+        c.write(f)
+bp = "/var/lib/waydroid/waydroid_base.prop"
+lines = open(bp).read().splitlines()
+out = []
+seen = set()
+for line in lines:
+    k = line.split("=", 1)[0].strip()
+    if k in soft:
+        if k not in seen:
+            out.append(k + "=" + soft[k])
+            seen.add(k)
+    elif line.strip():
+        out.append(line)
+for k, v in soft.items():
+    if k not in seen:
+        out.append(k + "=" + v)
+with open(bp, "w") as f:
+    f.write("\n".join(out) + "\n")
+print("已启用安卓软件渲染:", soft)
+PYEOF
+fi
+echo "[$(date '+%F %T')] 安卓环境初始化结束 rc=$rc" >> "$LOG"
+exit $rc

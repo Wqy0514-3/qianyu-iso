@@ -1,0 +1,14 @@
+[Unit]
+Description=qianyu 安卓环境首次初始化
+After=local-fs.target dbus.service
+Before=waydroid-container.service
+ConditionPathExists=!/var/lib/waydroid/waydroid.prop
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/qianyu-android-init
+TimeoutSec=300
+
+[Install]
+WantedBy=multi-user.target

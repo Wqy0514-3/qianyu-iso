@@ -307,3 +307,22 @@ ew_id（应含 buffer_id 共 6 个 u32）
    - 修复踩坑记录：① 初始化时不能用管道捕获 wineboot 输出（wineserver 继承管道导致永久阻塞），已改为重定向到日志并读取退出状态；② 生成模板时必须 `wineserver -w` 等待写完再复制，否则会复制到写了一半的 `wow64.dll`（223453 vs 223455 字节），导致 `init_wow64 could not load wow64.dll c0000130`
    - 运行日志默认 `WINEDEBUG=${QIANYU_WINEDEBUG:-fixme-all,err+all}`（只记录错误，便于排查，用户可用环境变量覆盖）
 3. **验证补充**：虚拟机内 `qianyu-exe --cli` 从模板初始化耗时 1 秒内完成（日志时间戳同秒），Wine 成功启动 `app.exe` 并显示窗口；测试后已清理 `/root/下载`、`/root/.local`、autostart 测试钩子并重建干净镜像（约 6.9G）
+
+### 阶段 6 续（2026-12-29 第九轮）：内置安卓环境（Waydroid + qianyu-apk）✅
+
+1. **Waydroid 安卓环境（离线镜像 + 软件渲染 + 多窗口）**：
+   - 内置 LineageOS 20 x86_64 镜像（`/usr/share/waydroid-extra/images/{system.img,vendor.img}`），`/usr/bin/qianyu-android-init` 首次初始化写入软件渲染属性：`ro.hardware.gralloc=default`、`ro.hardware.egl=angle`、`ro.hardware.vulkan=pastel`、`persist.graphics.egl=angle`、`persist.waydroid.multi_windows=true`
+   - 宿主补丁 `scripts/lfs-s6-patch-waydroid-immersive.sh`：修改 `/usr/lib/waydroid/tools/actions/app_manager.py`，不再设置 `policy_control=immersive.status=*` / `immersive.full=*`，避免每次打开应用触发显示配置变化与 HWC 热插拔竞态导致 SurfaceFlinger 空指针崩溃（`android::DisplayDevice::getId()`）；同时保留 `scripts/lfs-s6-patch-waydroid-noapparmor.sh`（移除 lxc apparmor 限制）
+   - 图形栈问题定位（logcat）：`SurfaceFlinger: Connecting HAL display 1` 热插拔与 HWUI `getPhysicalDisplayIds` 竞态触发 SF SIGSEGV；补丁后应用启动热插拔从约 8 次降为 2 次
+2. **Rust 安装器 `desktop/qianyu-apk`**：
+   - 双击 APK → 中文图形安装器（640×520 奶白薄荷风格，读取应用信息 → 复制安装包 → 启动安卓环境 → `waydroid app install` → 创建桌面快捷方式 `~/.local/share/qianyu/desktop/<标识>.conf`（icon=apk）→ 启动应用）
+   - 桌面快捷方式：双击/单击打开，右键菜单「打开 / 权限管理 / 卸载 / 属性 / 刷新桌面」；卸载同时执行安卓内 `pm uninstall` 并清理应用目录、快捷方式
+   - 权限管理：解析 APK 声明的危险权限并展示中文名称/用途，可逐项 `pm grant/revoke`
+   - 启动健康检查与自动修复：`launch_pkg` 记录启动前 SurfaceFlinger 进程号，启动后检测 SF 是否崩溃/重启，必要时重启 HWC（init 联动重启 SF）并等待稳定、重置 `waydroid.active_apps` 后重新拉起应用
+   - 命令行：`--cli <apk>`、`--info <apk>`、`--launch <标识>`、`--uninstall <标识>`、`--perm-list/--perm-set`、`--permissions <标识>`；日志 `/var/log/qianyu/android.log`
+3. **虚拟机联调验证（scripts/lfs-s6-android-vm-test.sh + vm-android-logs.sh）**：
+   - test25（单窗口 multi_windows=false）：应用全屏稳定显示 65s+，但 `setprop waydroid.active_apps none` 后再次拉起重绘窗口不显示、`waydroid session stop` 重启会话需 53s，因此放弃单窗口方案，保留多窗口
+   - test29（多窗口 multi_windows=true + 不设置沉浸策略）：安装计算器 APK → 窗口正常显示（`lfs-cache/wd-test22-06.png` 同类布局：居中独立窗口 + 返回/最小化/最大化/关闭按钮）→ `am force-stop` 后第 2 次启动耗时 4s → 第 3 次启动耗时 5s；全过程 SurfaceFlinger pid 93、HWC composer pid 77 保持不变、`service check SurfaceFlinger` = found → 卸载成功，`pm list` 无残留，桌面快捷方式与应用目录均已清空（`vm/shots/t29-*.png`）
+   - 说明：多窗口标题栏为安卓系统自带的深色标题栏，与桌面浅色主题存在风格差异，后续可继续美化
+4. **文档**：系统手册 `/usr/share/qianyu/docs/02-使用教程.md` 增加安卓应用安装/使用/权限/卸载/命令行/排障完整章节；`03-Agent开发指南.md` 增加 Waydroid 关键路径与排障命令
+5. **调试钩子**：`/etc/qianyu/demo-android`（调用 `/root/android-test.sh` 进行虚拟机自动化测试），测试完成后必须删除并重建干净镜像

@@ -197,6 +197,18 @@ impl App {
                     Ok(_) => self.status = format!("正在打开 Windows 应用安装器：{}", ent.name),
                     Err(e) => self.status = format!("无法启动 Windows 应用安装器：{}", e),
                 }
+            } else if ext == "apk" {
+                // 双击 .apk：调用乾羽安卓应用安装器（内置 Waydroid 安卓环境）
+                match std::process::Command::new("/usr/bin/qianyu-apk")
+                    .arg(&ent.path)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+                {
+                    Ok(_) => self.status = format!("正在打开安卓应用安装器：{}", ent.name),
+                    Err(e) => self.status = format!("无法启动安卓应用安装器：{}", e),
+                }
             } else {
                 self.status = format!("已选择：{}（{}）", ent.name, fmt_size(ent.size));
             }

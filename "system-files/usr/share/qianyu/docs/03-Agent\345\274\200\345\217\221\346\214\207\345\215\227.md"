@@ -46,6 +46,12 @@ cat /etc/qianyu/modules/*/meta  # 各功能模块元数据
 | `/usr/lib/modules/6.8.12-qianyu/` | 内核模块（WiFi/蓝牙/触摸板/USB/打印机/显卡/声卡等） |
 | `/boot/vmlinuz-6.8.12-qianyu` | 内核 |
 | `/usr/share/qianyu/docs/` | 系统文档（本目录） |
+| `/usr/bin/qianyu-apk` | 安卓 APK 安装/启动/卸载/权限管理（Rust，自研） |
+| `/usr/bin/qianyu-android-init` | Waydroid 安卓环境首次初始化（离线镜像 + 软件渲染属性 + 多窗口） |
+| `/usr/share/waydroid-extra/images/` | 内置 LineageOS 20 x86_64 系统镜像（system.img / vendor.img，离线） |
+| `/usr/lib/waydroid/` | 宿主侧 Waydroid 工具（已打补丁：不设置 policy_control 沉浸策略） |
+| `/var/log/qianyu/android.log` | 安卓应用安装/启动/权限/卸载日志 |
+| `/var/lib/waydroid/` | 安卓容器与会话数据（首次启动自动生成） |
 
 ## 5. 内核特性（6.8.12-qianyu）
 
@@ -62,6 +68,23 @@ ip -4 addr; ip route               # 网络
 lsmod | head; modinfo iwlwifi      # 模块
 qianyu doctor
 ```
+
+### 安卓（Waydroid）排障
+
+```bash
+cat /var/log/qianyu/android.log          # 安装器日志（中文阶段提示）
+cat /var/log/qianyu/waydroid-init.log    # 首次初始化日志
+waydroid status                          # 容器/会话状态
+waydroid shell -- pidof surfaceflinger   # 图形服务进程号
+waydroid shell -u 2000 -- service check SurfaceFlinger
+waydroid shell -- getprop persist.waydroid.multi_windows   # 应为 true（多窗口模式）
+waydroid shell -- logcat -d | tail -50   # 安卓日志
+```
+
+- 安卓内 `am` / `pm` / `cmd` 必须使用 `waydroid shell -u 2000 -- ...`（uid 0 会被安卓 AppOps 机制拒绝）。
+- 多窗口模式（`persist.waydroid.multi_windows=true`）：每个应用是独立桌面窗口，带返回/最小化/最大化/关闭按钮。
+- 宿主 `/usr/lib/waydroid/tools/actions/app_manager.py` 已移除 `policy_control=immersive.status/full` 设置，避免每次打开应用强制改变显示配置引发 HWC 热插拔竞态与 SurfaceFlinger 崩溃。
+- 若图形服务异常，`qianyu-apk --launch` 会自动检测 SurfaceFlinger 是否崩溃/重启并重启显示合成服务后重新拉起应用。
 
 ## 7. 构建来源
 
