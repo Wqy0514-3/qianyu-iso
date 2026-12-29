@@ -246,3 +246,27 @@ ew_id（应含 buffer_id 共 6 个 u32）
 - Waydroid（APK 双击安装 + 桌面快捷方式 + 右键 打开/卸载/权限管理）→ 需源码编译 waydroid/gbinder（Debian 包需 glibc 2.41，与 LFS 2.40 不兼容）
 - Wine（EXE 双击安装 + 右键卸载）
 - linux-firmware 全量驱动、最终 ISO 与开源仓库同步
+
+### 阶段 6 续（2026-12-29 第七轮）：DEB 软件包安装器 qianyu-deb ✅
+
+1. **新增 Rust 桌面应用 `qianyu-deb`（`desktop/qianyu-deb`，纯 Rust + qianyu-ui，不依赖 dpkg）**：
+   - 自研 .deb 解析：用 binutils `ar` 解包 → 识别 `control.tar.*` / `data.tar.*` → 自动按扩展名调用 `xz/zstd/gzip/bzip2 -dc | tar -xf -`（兼容 bookworm 的 xz 与 trixie 的 zstd 包）
+   - 校验：必须是有效 .deb、包含 Package 字段、架构必须为 amd64 / all（否则提示中文错误）
+   - 安装：数据解压到 `/`，写入安装清单 `/var/lib/qianyu-deb/installed/<包名>.list`（含来源/版本/文件列表，供卸载）；尽力执行 `postinst configure`（非交互、失败不中断，日志 `/var/lib/qianyu-deb/log/<包名>.log`）；自动运行 `ldconfig`
+   - 卸载：`qianyu-deb --uninstall <包名>` 按清单删除文件、逆序清理空目录、删除记录并刷新链接库
+   - 图形界面（`qianyu-deb <文件.deb>`，640×520 固定窗口，奶白+莓粉现代可爱风格）：顶部信息卡（DEB 图标、包名、版本·架构·安装大小、维护者）、软件包说明（自动折行最多 5 行）、进度条+百分比+阶段提示、成功/失败提示条、按钮「取消 / 安装 → 正在安装… → 完成/关闭」；后台线程安装，界面不卡顿
+   - 命令行：`--cli <deb>` 静默安装（输出 `PROGRESS=百分比|提示` 与 `QIANYU_DEB_OK|摘要`）、`--info <deb>`、`--uninstall <包名>`、`--preview <目录>`（开发预览）
+2. **文件管理器联动（`desktop/qianyu-files`）**：
+   - 双击 `.deb` 文件自动用 `/usr/bin/qianyu-deb` 打开中文安装器；列表里 deb/apk/exe 文件使用不同彩色标识
+   - 更新 `/usr/share/qianyu/docs/02-使用教程.md` 的「安装软件」「桌面右键」说明
+3. **验证**：
+   - 本地预览：`lfs-cache/preview-deb/confirm.png`、`installing.png`、`done.png`
+   - chroot 实测（`scripts/lfs-s6-deb-selftest.sh`，用 Debian 官方 hello_2.10-3_amd64.deb）：`--info` 正确输出包信息；`--cli` 安装成功（143 个文件，`/usr/bin/hello` 可执行）；`--uninstall hello` 删除 49 个文件并清理全部目录与记录，无残留
+   - 虚拟机实测：`lfs-cache/vm-shot-s6-deb1.png`（双击/打开 .deb 后安装器窗口在桌面显示，中文清晰、风格统一）；验证后清理 demo-deb 标记与示例包并重建干净镜像
+4. 调试钩子：`/etc/qianyu/demo-deb`（内容为 .deb 路径，autostart 以 3 秒延迟拉起安装器；默认不存在）
+
+### 下一步（阶段 6 续）
+- Wine（EXE 双击安装 + 桌面快捷方式 + 右键卸载）
+- Waydroid（APK 双击安装 + 桌面快捷方式 + 右键 打开/卸载/权限管理）→ 需源码编译 waydroid/gbinder（Debian 包需 glibc 2.41，与 LFS 2.40 不兼容）
+- 桌面动态快捷方式支持（~/.local/share/applications 或桌面目录）
+- linux-firmware 全量驱动、最终 ISO 与开源仓库同步

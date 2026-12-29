@@ -172,7 +172,22 @@ impl App {
             self.status.clear();
             self.refresh();
         } else {
-            self.status = format!("已选择：{}（{}）", ent.name, fmt_size(ent.size));
+            let ext = ent.path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+            if ext == "deb" {
+                // 双击 .deb：调用乾羽软件包安装器（中文图形界面）
+                match std::process::Command::new("/usr/bin/qianyu-deb")
+                    .arg(&ent.path)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+                {
+                    Ok(_) => self.status = format!("正在打开软件包安装器：{}", ent.name),
+                    Err(e) => self.status = format!("无法启动软件包安装器：{}", e),
+                }
+            } else {
+                self.status = format!("已选择：{}（{}）", ent.name, fmt_size(ent.size));
+            }
         }
     }
 
@@ -302,6 +317,9 @@ unsafe fn draw_file(cr: *mut c_void, x: f64, y: f64, s: f64, name: &str) {
         "mp4" | "mkv" | "avi" | "webm" => 0x9C86F0,
         "zip" | "tar" | "gz" | "xz" | "7z" => 0xFFD36E,
         "sh" | "c" | "rs" | "py" | "js" | "json" | "toml" => 0x7BCFAF,
+        "deb" => 0xFF94BE,
+        "apk" => 0x7FD3B8,
+        "exe" => 0x8FA8FF,
         _ => 0xC7B4C0,
     };
     fill_rrect(cr, x + s * 0.12, y + s * 0.04, s * 0.76, s * 0.92, s * 0.14, hx(0xFFFFFF, 1.0));
