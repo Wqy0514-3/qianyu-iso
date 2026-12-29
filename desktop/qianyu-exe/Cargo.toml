@@ -1,0 +1,15 @@
+[package]
+name = "qianyu-exe"
+version = "1.0.0"
+edition = "2021"
+description = "qianyu 1.0.0 Windows 应用安装器（双击 .exe 中文安装到桌面快捷方式，内置 Wine 兼容层运行）"
+
+[dependencies]
+qianyu-ui = { path = "../qianyu-ui" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

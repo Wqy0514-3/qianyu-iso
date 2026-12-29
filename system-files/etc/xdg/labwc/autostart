@@ -64,6 +64,15 @@ if [ -f /etc/qianyu/demo-deb ] && [ -x /usr/bin/qianyu-deb ]; then
   fi
 fi
 
+# 调试用：存在 /etc/qianyu/demo-exe 时自动用 Windows 应用安装器打开其中记录的 .exe 路径（默认不存在）
+if [ -f /etc/qianyu/demo-exe ] && [ -x /usr/bin/qianyu-exe ]; then
+  DEMO_EXE=$(cat /etc/qianyu/demo-exe)
+  if [ -n "$DEMO_EXE" ]; then
+    echo "[$(date '+%F %T')] 调试：自动打开 Windows 应用安装器 $DEMO_EXE" >> "$LOG"
+    ( sleep 3; /usr/bin/qianyu-exe "$DEMO_EXE" >> "$LOG" 2>&1 ) &
+  fi
+fi
+
 # 3) 兼容旧组件（存在才启动，避免重复）
 if [ -x /usr/bin/qianyu-wallpaper ] && [ ! -x /usr/bin/qianyu-desktop ]; then
   /usr/bin/qianyu-wallpaper >> "$LOG" 2>&1 &

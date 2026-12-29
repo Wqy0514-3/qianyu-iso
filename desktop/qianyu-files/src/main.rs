@@ -185,6 +185,18 @@ impl App {
                     Ok(_) => self.status = format!("正在打开软件包安装器：{}", ent.name),
                     Err(e) => self.status = format!("无法启动软件包安装器：{}", e),
                 }
+            } else if ext == "exe" {
+                // 双击 .exe：调用乾羽 Windows 应用安装器（中文图形界面，内置 Wine 兼容层）
+                match std::process::Command::new("/usr/bin/qianyu-exe")
+                    .arg(&ent.path)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+                {
+                    Ok(_) => self.status = format!("正在打开 Windows 应用安装器：{}", ent.name),
+                    Err(e) => self.status = format!("无法启动 Windows 应用安装器：{}", e),
+                }
             } else {
                 self.status = format!("已选择：{}（{}）", ent.name, fmt_size(ent.size));
             }

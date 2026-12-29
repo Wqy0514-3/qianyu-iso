@@ -55,7 +55,11 @@ qianyu env set HTTP_PROXY http://127.0.0.1:7890
   - 查看包信息：`qianyu-deb --info 文件名.deb`
   - 支持 amd64 与 all 架构；xz / zst / gz 压缩的 data.tar 均可解压；维护脚本 postinst 尽力执行，日志位于 `/var/lib/qianyu-deb/log/`。
 - **安卓应用**：双击 `.apk` 文件即可安装到桌面，右键桌面图标可打开、卸载、管理权限。
-- **Windows 应用**：双击 `.exe` 安装包即可安装，右键快捷方式可卸载。
+- **Windows 应用（.exe）**：系统内置 Wine 9.0 兼容层，无需用户自行安装。在文件管理器中双击 `.exe` 文件（或在终端执行 `qianyu-exe 文件名.exe`），会打开乾羽「Windows 应用安装器」中文界面，显示程序名称、32/64 位与大小，点击「安装并运行」后自动完成：复制程序到 `~/.local/share/qianyu/apps/`、配置兼容环境（首次需要十几秒）、在桌面创建快捷方式并启动程序。
+  - 命令行静默安装：`qianyu-exe --cli 文件名.exe`
+  - 查看程序信息：`qianyu-exe --info 文件名.exe`
+  - 启动已安装程序：`qianyu-exe --launch 应用标识`；卸载：`qianyu-exe --uninstall 应用标识`（也可在桌面右键快捷方式选择「卸载」）
+  - 兼容层数据位于 `~/.local/share/qianyu/wineprefix/`，运行日志位于 `/var/log/qianyu/wine.log`。
 - **命令行软件**：`apt` 由 qianyu 软件源提供（模块化仓库，见系统设置 → 软件源）。
 
 ## 7. 输入法

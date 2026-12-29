@@ -270,3 +270,30 @@ ew_id（应含 buffer_id 共 6 个 u32）
 - Waydroid（APK 双击安装 + 桌面快捷方式 + 右键 打开/卸载/权限管理）→ 需源码编译 waydroid/gbinder（Debian 包需 glibc 2.41，与 LFS 2.40 不兼容）
 - 桌面动态快捷方式支持（~/.local/share/applications 或桌面目录）
 - linux-firmware 全量驱动、最终 ISO 与开源仓库同步
+
+### 阶段 6 续（2026-12-29 第八轮）：Windows 应用支持（内置 Wine 9.0 + qianyu-exe 安装器 + 桌面动态快捷方式）✅
+
+1. **内置 Wine 9.0 兼容层（从源码编译，采用新 WoW64 模式）**：
+   - 源码 `wine-9.0.tar.xz`（winehq 官方源），用 Debian bookworm 的 mingw-w64 交叉工具链（放在 `/sources/s6/mingw/root`，不进入最终镜像）编译 i386 / x86_64 PE 模块
+   - configure 选项：`--prefix=/usr --enable-archs=x86_64,i386 --disable-tests --without-pulse --without-gstreamer --without-gphoto --without-sane --without-cups --without-gnutls --without-oss --without-netapi --without-krb5 --without-v4l2 --without-usb --without-opencl --without-pcap --without-osmesa --without-vulkan`（LFS 无 pulse/mesa 等，关闭可选依赖；探测到 wayland-client 1.23.1，成功构建 winewayland.drv）
+   - 编译后执行 `strip` 去除调试符号，`/usr/lib/wine` 从 1.3G 压缩到 520M；系统镜像干净体积约 6.2G
+   - Wine 9 图形驱动由注册表 `HKCU\Software\Wine\Drivers` 的 `Graphics=wayland` 启用（README：explorer/desktop.c 读取该值加载 `winewayland.drv`），qianyu-exe 在首次初始化兼容层时自动写入
+2. **新增 Rust 桌面应用 `qianyu-exe`（`desktop/qianyu-exe`，纯 Rust + qianyu-ui）**：
+   - 自研 PE 解析：检查 MZ / PE 头，识别 32 位 x86、64 位 x64、ARM/ARM64；文件太小或非 PE 文件给出中文错误提示
+   - 安装流程（后台线程，界面不卡顿）：读取程序信息 → 创建 `~/.local/share/qianyu/apps/<标识>/` → 复制程序为 `app.exe` → 首次初始化 Wine 兼容层 `~/.local/share/qianyu/wineprefix`（`wineboot --init` + 写入 Wayland 图形驱动注册表）→ 写入应用信息 `meta.conf` → 在 `~/.local/share/qianyu/desktop/<标识>.conf` 创建桌面快捷方式（cmd 为 `qianyu-exe --launch <标识>`，uninstall 为 `qianyu-exe --uninstall <标识>`，icon=exe）→ 以分离进程启动程序（日志 `/var/log/qianyu/wine.log`）
+   - 卸载：删除应用目录与桌面快捷方式；可重复安装同名程序时自动编号（app、app2…）
+   - 图形界面（640×520，淡紫+奶白现代可爱风格）：顶部信息卡（紫色 EXE 图标、程序名、32/64 位与架构、文件大小、内置 Wine 说明）、安装说明、进度条+百分比+阶段提示、成功/失败提示条、按钮「取消 / 安装并运行 → 正在安装… → 完成 / 关闭」；支持 Esc 关闭（安装中除外）
+   - 命令行：`--cli <exe>`（输出 `PROGRESS=百分比|提示`、`QIANYU_EXE_OK|摘要`）、`--info <exe>`、`--launch <标识>`、`--uninstall <标识>`、`--preview <目录>`
+   - 修复：初始化兼容层不再用管道捕获 wineboot 输出（wineserver 会继承管道导致永久等待），改为重定向到日志文件并等待退出码
+3. **桌面动态快捷方式（`desktop/qianyu-desktop`）**：
+   - 新增 `DynIcon` 机制：读取 `~/.local/share/qianyu/desktop/*.conf`（key=value：slug/name/cmd/uninstall/icon），桌面每列最多 5 行，按签名自动刷新；exe 紫色四格窗图标、apk 薄荷绿安卓机器人图标；名称过长自动截断加省略号
+   - 单击启动 cmd；右键动态图标弹出 4 项中文菜单「打开 / 卸载 / 属性 / 刷新桌面」；卸载执行 uninstall 并立即移除快捷方式、刷新桌面并弹出中文提示；属性显示名称/标识/启动命令/卸载命令/归属/公司
+4. **文件管理器联动（`desktop/qianyu-files`）**：双击 `.exe` 自动调用 `/usr/bin/qianyu-exe` 打开「Windows 应用安装器」
+5. **文档与调试钩子**：`/usr/share/qianyu/docs/02-使用教程.md` 增加 Windows 应用（.exe）章节；autostart 增加 `/etc/qianyu/demo-exe` 钩子（默认不存在）
+6. **验证**：
+   - mingw 交叉编译测试程序：32 位 `qianyu-test32.exe`、64 位 `qianyu-test64.exe`（Win32 窗口）与控制台 `smoke32.exe`
+   - chroot 冒烟（`scripts/lfs-s6-wine-probe.sh`）：`wine --version` = wine-9.0；`wine cmd /c ver` 输出 Microsoft Windows 10.0.19043；`wine smoke32.exe` 输出 `QIANYU-WINE-SMOKE-32`（32 位正常工作，验证新 WoW64）；`wine reg add` 成功写入 `"Graphics"="wayland"`；strip 后复测通过
+   - chroot 全流程（`scripts/lfs-s6-exe-clitest.sh`）：`--info` 正确识别 32/64 位；`--cli` 安装成功并生成桌面快捷方式，兼容层初始化完成，Wine 成功启动 `app.exe` 进程；`--uninstall` 清理应用目录与快捷方式
+   - 本地预览：`lfs-cache/preview-exe/{confirm,installing,done}.png`、`lfs-cache/preview-ctx/ctx-dyn.png`（动态图标 + 右键菜单）
+   - 虚拟机实测：`lfs-cache/vm-shot-s6-exe1.png`（Windows 应用安装器窗口显示「示例工具 32 位 x86 16.5 KB」+ 桌面动态图标「示例软件」）；验证后清理演示标记/示例程序并重建干净镜像，`lfs-cache/vm-shot-s6-exe-clean.png`
+   - 说明：Wine 的 Wayland 窗口在真实桌面会话下的显示效果待下一步在虚拟机中点击「安装并运行」进一步确认（无头测试环境无 Wayland 显示）

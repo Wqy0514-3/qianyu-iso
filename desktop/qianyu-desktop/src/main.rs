@@ -365,6 +365,21 @@ unsafe fn draw_glyph(cr: *mut c_void, kind: &str, x: f64, y: f64) {
             set_col(cr, accent);
             cairo_fill(cr);
         }
+        "exe" => {
+            // Windows 程序：四格窗口
+            let s = 12.0;
+            for (dx, dy) in [(0.0, 0.0), (16.0, 0.0), (0.0, 16.0), (16.0, 16.0)] {
+                fill_rrect(cr, x + 18.0 + dx, y + 18.0 + dy, s, s, 3.0, white);
+            }
+        }
+        "apk" => {
+            // 安卓机器人头部
+            fill_rrect(cr, x + 18.0, y + 26.0, 28.0, 20.0, 9.0, white);
+            line(cr, x + 23.0, y + 19.0, x + 20.0, y + 13.0, white, 2.6);
+            line(cr, x + 41.0, y + 19.0, x + 44.0, y + 13.0, white, 2.6);
+            fill_circle(cr, x + 26.0, y + 34.0, 2.2, hx(0x4B3340, 0.72));
+            fill_circle(cr, x + 38.0, y + 34.0, 2.2, hx(0x4B3340, 0.72));
+        }
         "power" => {
             let c = hx(0x8D7783, 0.95);
             cairo_new_path(cr);
@@ -556,18 +571,120 @@ const DESK_W: i32 = 98;
 const DESK_H: i32 = 106;
 const DESK_GAP: i32 = 8;
 
-fn icon_rect(i: usize) -> Rect {
-    Rect { x: DESK_X, y: DESK_Y + i as i32 * (DESK_H + DESK_GAP), w: DESK_W, h: DESK_H }
+const DESK_COL_ROWS: usize = 5;
+
+fn icon_rect_n(i: usize) -> Rect {
+    let col = i / DESK_COL_ROWS;
+    let row = i % DESK_COL_ROWS;
+    Rect {
+        x: DESK_X + col as i32 * (DESK_W + 16),
+        y: DESK_Y + row as i32 * (DESK_H + DESK_GAP),
+        w: DESK_W,
+        h: DESK_H,
+    }
 }
 
-fn hit_icon(x: f64, y: f64) -> Option<usize> {
-    for i in 0..ICONS.len() {
-        let r = icon_rect(i);
+fn icon_rect(i: usize) -> Rect {
+    icon_rect_n(i)
+}
+
+fn hit_icon_n(x: f64, y: f64, total: usize) -> Option<usize> {
+    for i in 0..total {
+        let r = icon_rect_n(i);
         if (x as i32) >= r.x && (x as i32) < r.x + r.w && (y as i32) >= r.y && (y as i32) < r.y + r.h {
             return Some(i);
         }
     }
     None
+}
+
+fn hit_icon(x: f64, y: f64) -> Option<usize> {
+    hit_icon_n(x, y, ICONS.len())
+}
+
+// ── 动态桌面快捷方式（由 qianyu-exe / qianyu-apk 等安装器写入）──
+#[derive(Clone)]
+struct DynIcon {
+    slug: String,
+    name: String,
+    cmd: String,
+    uninst: String,
+    icon: String,
+}
+
+fn dyn_dir() -> PathBuf {
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
+    PathBuf::from(home).join(".local/share/qianyu/desktop")
+}
+
+fn dyn_sig() -> Option<(usize, i64)> {
+    let d = dyn_dir();
+    let rd = fs::read_dir(&d).ok()?;
+    let mut n = 0usize;
+    let mut latest: i64 = 0;
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.extension().and_then(|s| s.to_str()) != Some("conf") {
+            continue;
+        }
+        n += 1;
+        if let Ok(md) = fs::metadata(&p) {
+            let t = md.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos() as i64).unwrap_or(0);
+            if t > latest {
+                latest = t;
+            }
+        }
+    }
+    Some((n, latest))
+}
+
+fn load_dyns() -> Vec<DynIcon> {
+    let mut out: Vec<DynIcon> = Vec::new();
+    let d = dyn_dir();
+    let mut files: Vec<PathBuf> = Vec::new();
+    if let Ok(rd) = fs::read_dir(&d) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.extension().and_then(|s| s.to_str()) == Some("conf") {
+                files.push(p);
+            }
+        }
+    }
+    files.sort();
+    for p in files {
+        let txt = match fs::read_to_string(&p) {
+            Ok(t) => t,
+            Err(_) => continue,
+        };
+        let mut slug = p.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+        let mut name = String::new();
+        let mut cmd = String::new();
+        let mut uninst = String::new();
+        let mut icon = "exe".to_string();
+        for line in txt.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if let Some(pos) = line.find('=') {
+                let k = line[..pos].trim();
+                let v = line[pos + 1..].trim().to_string();
+                match k {
+                    "slug" => slug = v,
+                    "name" => name = v,
+                    "cmd" => cmd = v,
+                    "uninstall" => uninst = v,
+                    "icon" => icon = v,
+                    _ => {}
+                }
+            }
+        }
+        if name.is_empty() || cmd.is_empty() {
+            continue;
+        }
+        out.push(DynIcon { slug, name, cmd, uninst, icon });
+    }
+    out
 }
 
 const PANEL_H: i32 = 52;
@@ -612,9 +729,22 @@ const WEEKDAYS: [&str; 7] = ["星期日", "星期一", "星期二", "星期三",
 
 // ───────────────────────────── 桌面图标绘制 ─────────────────────────────
 
-unsafe fn draw_desktop_icons(cr: *mut c_void, sc: &Scene) {
-    for (i, ic) in ICONS.iter().enumerate() {
-        let r = icon_rect(i);
+unsafe fn draw_desktop_icons(cr: *mut c_void, sc: &Scene, dyns: &[DynIcon]) {
+    let total = ICONS.len() + dyns.len();
+    for i in 0..total {
+        let (label, c1, c2, glyph): (&str, u32, u32, &str) = if i < ICONS.len() {
+            let ic = &ICONS[i];
+            (ic.label, ic.c1, ic.c2, ic.id)
+        } else {
+            let d = &dyns[i - ICONS.len()];
+            match d.icon.as_str() {
+                "exe" => (&d.name, 0xD9CCFF, 0xA78BFA, "exe"),
+                "apk" => (&d.name, 0xBFEFD9, 0x7FD3B8, "apk"),
+                "deb" => (&d.name, 0xFFC4DA, 0xFF94BE, "exe"),
+                _ => (&d.name, 0xD9CCFF, 0xA78BFA, "exe"),
+            }
+        };
+        let r = icon_rect_n(i);
         let (rx, ry) = (r.x as f64, r.y as f64);
         let hover = sc.hover_icon == i as i32;
         if hover {
@@ -625,15 +755,23 @@ unsafe fn draw_desktop_icons(cr: *mut c_void, sc: &Scene) {
         let iy = ry + 9.0;
         // 阴影 + 圆角图标底
         fill_rrect(cr, ix + 1.0, iy + 5.0, 64.0, 64.0, 18.0, hx(0x7A4A62, 0.18));
-        grad_rrect(cr, ix, iy, 64.0, 64.0, 18.0, ic.c1, ic.c2);
+        grad_rrect(cr, ix, iy, 64.0, 64.0, 18.0, c1, c2);
         // 顶部高光
         fill_rrect(cr, ix + 6.0, iy + 4.0, 52.0, 22.0, 11.0, hx(0xFFFFFF, 0.16));
-        draw_glyph(cr, ic.id, ix, iy);
-        // 文字标签（奶白胶囊底，保证各种壁纸上都清晰）
-        let tw = text_size(cr, ic.label, F_BOLD_S).0 as f64;
+        draw_glyph(cr, glyph, ix, iy);
+        // 文字标签（奶白胶囊底，保证各种壁纸上都清晰；过长名称自动截断）
+        let mut lbl = label.to_string();
+        if text_size(cr, &lbl, F_BOLD_S).0 as f64 > (r.w - 14) as f64 {
+            let mut n = lbl.chars().count();
+            while n > 2 && text_size(cr, &format!("{}…", lbl.chars().take(n).collect::<String>()), F_BOLD_S).0 as f64 > (r.w - 14) as f64 {
+                n -= 1;
+            }
+            lbl = format!("{}…", lbl.chars().take(n).collect::<String>());
+        }
+        let tw = text_size(cr, &lbl, F_BOLD_S).0 as f64;
         let ly = iy + 64.0 + 20.0;
         fill_rrect(cr, rx + r.w as f64 / 2.0 - tw / 2.0 - 9.0, ly - 11.0, tw + 18.0, 22.0, 11.0, hx(0xFFFFFF, 0.66));
-        text_c(cr, ic.label, rx + r.w as f64 / 2.0, ly, F_BOLD_S, hx(INK, if hover { 1.0 } else { 0.92 }));
+        text_c(cr, &lbl, rx + r.w as f64 / 2.0, ly, F_BOLD_S, hx(INK, if hover { 1.0 } else { 0.92 }));
     }
 }
 
@@ -1465,7 +1603,7 @@ impl LS {
 
 // ───────────────────────────── 渲染 ─────────────────────────────
 
-fn render_ls(wl: &mut Wl, ls: &mut LS, kind: Kind, sc: &Scene) {
+fn render_ls(wl: &mut Wl, ls: &mut LS, kind: Kind, sc: &Scene, dyns: &[DynIcon]) {
     if !ls.alive || !ls.configured || !ls.dirty {
         return;
     }
@@ -1511,7 +1649,7 @@ fn render_ls(wl: &mut Wl, ls: &mut LS, kind: Kind, sc: &Scene) {
         match kind {
             Kind::Desktop => {
                 draw_wallpaper(cr, w as f64, h as f64, sc.wp);
-                draw_desktop_icons(cr, sc);
+                draw_desktop_icons(cr, sc, dyns);
             }
             Kind::Panel => draw_panel(cr, w as f64, h as f64, sc),
             Kind::MenuStart => draw_menu_start(cr, w as f64, h as f64, sc),
@@ -1560,9 +1698,16 @@ const CTX_ROW: i32 = 46;
 const CTX_PAD: i32 = 10;
 const CTX_DESKTOP: [&str; 5] = ["更换壁纸", "打开终端", "打开文件管理器", "系统设置", "刷新桌面"];
 const CTX_ICON: [&str; 3] = ["打开", "属性", "刷新桌面"];
+const CTX_DYN: [&str; 4] = ["打开", "卸载", "属性", "刷新桌面"];
 
 fn ctx_rows(icon: i32) -> &'static [&'static str] {
-    if icon >= 0 { &CTX_ICON } else { &CTX_DESKTOP }
+    if icon >= 4 {
+        &CTX_DYN
+    } else if icon >= 0 {
+        &CTX_ICON
+    } else {
+        &CTX_DESKTOP
+    }
 }
 
 fn ctx_h(icon: i32) -> i32 {
@@ -1598,6 +1743,7 @@ unsafe fn draw_menu_ctx(cr: *mut c_void, w: f64, h: f64, sc: &Scene, icon: i32) 
             "系统设置" => 0xB39CFF,
             "刷新桌面" => 0x86C5FF,
             "打开" => 0xFF94BE,
+            "卸载" => 0xFF7A9B,
             _ => 0x7FD3BD,
         };
         fill_circle(cr, 30.0, y + CTX_ROW as f64 / 2.0 - 1.0, 5.5, hx(dot, 0.95));
@@ -1620,6 +1766,8 @@ struct App {
     wp: i32,
     wkey: (i32, i32, i32, i32, i32, i32),
     wp_file_sig: Option<(u64, i64)>,
+    dyns: Vec<DynIcon>,
+    dyn_sig: Option<(usize, i64)>,
     alive: bool,
 }
 
@@ -1738,6 +1886,8 @@ impl App {
             wp,
             wkey: now,
             wp_file_sig: wp_file_sig(),
+            dyns: load_dyns(),
+            dyn_sig: dyn_sig(),
             alive: true,
         })
     }
@@ -1827,7 +1977,7 @@ impl App {
         let mut nm = -1;
         if let Some(f) = self.focus {
             if f == self.desktop.wl_surface {
-                ni = hit_icon(self.px, self.py).map(|v| v as i32).unwrap_or(-1);
+                ni = hit_icon_n(self.px, self.py, ICONS.len() + self.dyns.len()).map(|v| v as i32).unwrap_or(-1);
             } else if f == self.panel.wl_surface {
                 np = hit_panel(self.panel.w as f64, self.px, self.py).unwrap_or(-1);
             } else if let Some(m) = self.menu.as_ref() {
@@ -1878,8 +2028,13 @@ impl App {
             None => return,
         };
         if focus == self.desktop.wl_surface {
-            if let Some(i) = hit_icon(self.px, self.py) {
-                launch(ICONS[i].cmd);
+            if let Some(i) = hit_icon_n(self.px, self.py, ICONS.len() + self.dyns.len()) {
+                if i < ICONS.len() {
+                    launch(ICONS[i].cmd);
+                } else {
+                    let cmd = self.dyns[i - ICONS.len()].cmd.clone();
+                    launch(&cmd);
+                }
             }
         } else if focus == self.panel.wl_surface {
             match hit_panel(self.panel.w as f64, self.px, self.py) {
@@ -1932,7 +2087,7 @@ impl App {
             None => return,
         };
         if focus == self.desktop.wl_surface {
-            let icon = hit_icon(self.px, self.py).map(|v| v as i32).unwrap_or(-1);
+            let icon = hit_icon_n(self.px, self.py, ICONS.len() + self.dyns.len()).map(|v| v as i32).unwrap_or(-1);
             self.open_menu(MenuKind::Ctx { x: self.px as i32, y: self.py as i32, icon });
         } else if self.menu.as_ref().map(|m| m.alive && m.wl_surface == focus).unwrap_or(false) {
             self.close_menu();
@@ -1941,6 +2096,42 @@ impl App {
 
     fn ctx_action(&mut self, icon: i32, idx: i32) {
         if idx < 0 {
+            return;
+        }
+        if icon >= ICONS.len() as i32 {
+            // 动态桌面快捷方式（安装的应用）：打开 / 卸载 / 属性 / 刷新
+            let j = (icon - ICONS.len() as i32) as usize;
+            let Some(d) = self.dyns.get(j).cloned() else { return };
+            match idx {
+                0 => launch(&d.cmd),
+                1 => {
+                    let un = if d.uninst.is_empty() {
+                        format!("rm -f \"{}/{}.conf\"", dyn_dir().to_string_lossy(), d.slug)
+                    } else {
+                        d.uninst.clone()
+                    };
+                    launch(&un);
+                    // 立即从桌面移除该快捷方式并刷新
+                    let _ = fs::remove_file(dyn_dir().join(format!("{}.conf", d.slug)));
+                    self.dyns = load_dyns();
+                    self.dyn_sig = dyn_sig();
+                    self.desktop.dirty = true;
+                    launch(&format!("qianyu-notice \"已卸载\" \"已卸载应用：{}\\n应用文件与桌面快捷方式已一并清理。\" \"files\"", d.name));
+                }
+                2 => {
+                    let msg = format!(
+                        "名称：{}\\n标识：{}\\n启动命令：{}\\n卸载命令：{}\\n归属：qianyu {} 已安装应用快捷方式\\n公司：蒙阴乾羽网络科技有限公司",
+                        d.name, d.slug, d.cmd, if d.uninst.is_empty() { "（无）" } else { &d.uninst }, VERSION
+                    );
+                    launch(&format!("qianyu-notice \"属性 - {}\" \"{}\" info", d.name, msg));
+                }
+                3 => {
+                    self.dyns = load_dyns();
+                    self.dyn_sig = dyn_sig();
+                    self.desktop.dirty = true;
+                }
+                _ => {}
+            }
             return;
         }
         if icon >= 0 {
@@ -2095,14 +2286,22 @@ impl App {
                 self.desktop.dirty = true;
             }
         }
+        // 动态桌面快捷方式目录变化时自动刷新
+        let dsig = dyn_sig();
+        if dsig != self.dyn_sig {
+            self.dyn_sig = dsig;
+            self.dyns = load_dyns();
+            self.desktop.dirty = true;
+            log_app(&format!("动态桌面快捷方式刷新：{} 个", self.dyns.len()));
+        }
         // 面板上的「中文」只是静态指示；若 fcitx5 存在则无需额外处理
     }
 
     fn render(&mut self) {
         let sc = self.scene();
-        let App { wl, desktop, panel, menu, menu_kind, .. } = self;
-        render_ls(wl, desktop, Kind::Desktop, &sc);
-        render_ls(wl, panel, Kind::Panel, &sc);
+        let App { wl, desktop, panel, menu, menu_kind, dyns, .. } = self;
+        render_ls(wl, desktop, Kind::Desktop, &sc, dyns);
+        render_ls(wl, panel, Kind::Panel, &sc, dyns);
         if let Some(m) = menu.as_mut() {
             if m.alive {
                 let k = match *menu_kind {
@@ -2110,7 +2309,7 @@ impl App {
                     MenuKind::Power => Kind::MenuPower,
                     MenuKind::Ctx { icon, .. } => Kind::MenuCtx(icon),
                 };
-                render_ls(wl, m, k, &sc);
+                render_ls(wl, m, k, &sc, dyns);
             }
         }
     }
@@ -2130,6 +2329,11 @@ fn preview(dir: &str) -> i32 {
         ("menu.png", Scene { wp: 0, hover_icon: 1, hover_panel: 0, hover_menu: 2, ..base }, true, -2),
         ("ctx-desktop.png", Scene { wp: 1, ..base }, false, -1),
         ("ctx-icon.png", Scene { wp: 2, ..base }, false, 1),
+        ("ctx-dyn.png", Scene { wp: 0, ..base }, false, 4),
+    ];
+    let sample_dyns: Vec<DynIcon> = vec![
+        DynIcon { slug: "demo-exe".into(), name: "示例软件".into(), cmd: "qianyu-exe --launch demo-exe".into(), uninst: "qianyu-exe --uninstall demo-exe".into(), icon: "exe".into() },
+        DynIcon { slug: "demo-apk".into(), name: "安卓应用".into(), cmd: "qianyu-apk --launch demo-apk".into(), uninst: "qianyu-apk --uninstall demo-apk".into(), icon: "apk".into() },
     ];
     for (name, sc, menu_open, ctx) in cases {
         unsafe {
@@ -2138,7 +2342,7 @@ fn preview(dir: &str) -> i32 {
             cairo_set_line_cap(cr, 1);
             cairo_set_line_join(cr, 1);
             draw_wallpaper(cr, w as f64, h as f64, sc.wp);
-            draw_desktop_icons(cr, &sc);
+            draw_desktop_icons(cr, &sc, &sample_dyns);
             cairo_save(cr);
             cairo_translate(cr, 12.0, 10.0);
             draw_panel(cr, (w - 24) as f64, PANEL_H as f64, &sc);
