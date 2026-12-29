@@ -22,6 +22,8 @@ if [ -x /usr/bin/qianyu-desktop ]; then
   echo "[$(date '+%F %T')] 启动 qianyu-desktop 桌面壳" >> "$LOG"
   # 调试用：存在 /etc/qianyu/demo-menu 时启动即展开开始菜单（默认不存在）
   [ -f /etc/qianyu/demo-menu ] && export QIANYU_DEMO_MENU=1
+  # 调试用：存在 /etc/qianyu/demo-ctx 时启动即展开桌面右键菜单（默认不存在）
+  [ -f /etc/qianyu/demo-ctx ] && export QIANYU_DEMO_CTX=1
   /usr/bin/qianyu-desktop >> "$LOG" 2>&1 &
 fi
 

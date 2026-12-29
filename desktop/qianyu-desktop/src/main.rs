@@ -1375,6 +1375,7 @@ enum Kind {
     Panel,
     MenuStart,
     MenuPower,
+    MenuCtx(i32),
 }
 
 impl LS {
@@ -1515,6 +1516,7 @@ fn render_ls(wl: &mut Wl, ls: &mut LS, kind: Kind, sc: &Scene) {
             Kind::Panel => draw_panel(cr, w as f64, h as f64, sc),
             Kind::MenuStart => draw_menu_start(cr, w as f64, h as f64, sc),
             Kind::MenuPower => draw_menu_power(cr, w as f64, h as f64, sc),
+            Kind::MenuCtx(icon) => draw_menu_ctx(cr, w as f64, h as f64, sc, icon),
         }
         cairo_destroy(cr);
         cairo_surface_flush(surf);
@@ -1549,6 +1551,58 @@ fn render_ls(wl: &mut Wl, ls: &mut LS, kind: Kind, sc: &Scene) {
 enum MenuKind {
     Start,
     Power,
+    Ctx { x: i32, y: i32, icon: i32 },
+}
+
+// 桌面右键菜单（全中文）：空白处 5 项、桌面图标上 3 项
+const CTX_W: i32 = 236;
+const CTX_ROW: i32 = 46;
+const CTX_PAD: i32 = 10;
+const CTX_DESKTOP: [&str; 5] = ["更换壁纸", "打开终端", "打开文件管理器", "系统设置", "刷新桌面"];
+const CTX_ICON: [&str; 3] = ["打开", "属性", "刷新桌面"];
+
+fn ctx_rows(icon: i32) -> &'static [&'static str] {
+    if icon >= 0 { &CTX_ICON } else { &CTX_DESKTOP }
+}
+
+fn ctx_h(icon: i32) -> i32 {
+    CTX_PAD * 2 + ctx_rows(icon).len() as i32 * CTX_ROW
+}
+
+fn hit_menu_ctx(icon: i32, x: f64, y: f64) -> i32 {
+    let n = ctx_rows(icon).len() as i32;
+    for i in 0..n {
+        let y0 = CTX_PAD as f64 + i as f64 * CTX_ROW as f64;
+        if x >= 8.0 && x <= CTX_W as f64 - 8.0 && y >= y0 && y <= y0 + CTX_ROW as f64 {
+            return i;
+        }
+    }
+    -1
+}
+
+unsafe fn draw_menu_ctx(cr: *mut c_void, w: f64, h: f64, sc: &Scene, icon: i32) {
+    let r = 18.0;
+    fill_rrect(cr, 0.0, 5.0, w, h - 7.0, r, hx(0x7A4A62, 0.16));
+    fill_rrect(cr, 0.0, 0.0, w, h - 4.0, r, hx(0xFFFBFD, 0.985));
+    stroke_rrect(cr, 0.5, 0.5, w - 1.0, h - 5.0, r, hx(0xF6D3E2, 0.95), 1.0);
+    let rows = ctx_rows(icon);
+    for (i, label) in rows.iter().enumerate() {
+        let y = CTX_PAD as f64 + i as f64 * CTX_ROW as f64;
+        if sc.hover_menu == i as i32 {
+            fill_rrect(cr, 10.0, y + 2.0, w - 20.0, CTX_ROW as f64 - 4.0, 13.0, hx(0xFFE7F0, 1.0));
+        }
+        let dot = match *label {
+            "更换壁纸" => 0xFF94BE,
+            "打开终端" => 0x6C6478,
+            "打开文件管理器" => 0xFFC35C,
+            "系统设置" => 0xB39CFF,
+            "刷新桌面" => 0x86C5FF,
+            "打开" => 0xFF94BE,
+            _ => 0x7FD3BD,
+        };
+        fill_circle(cr, 30.0, y + CTX_ROW as f64 / 2.0 - 1.0, 5.5, hx(dot, 0.95));
+        text_l(cr, label, 46.0, y + CTX_ROW as f64 / 2.0 - 1.0, F_BOLD, hx(INK, 0.98));
+    }
 }
 
 struct App {
@@ -1656,8 +1710,7 @@ impl App {
         }
         wl.roundtrip();
         // 锚点：top=1 bottom=2 left=4 right=8；图层：background=0 top=2 overlay=3
-        let desktop_input: Vec<Rect> = (0..ICONS.len()).map(icon_rect).collect();
-        let desktop = LS::create(&mut wl, 0, 1 | 2 | 4 | 8, 0, 0, -1, (0, 0, 0, 0), "qianyu-wallpaper", InputMode::Rects(desktop_input));
+        let desktop = LS::create(&mut wl, 0, 1 | 2 | 4 | 8, 0, 0, -1, (0, 0, 0, 0), "qianyu-wallpaper", InputMode::Full);
         let panel = LS::create(&mut wl, 2, 1 | 4 | 8, 0, PANEL_H, PANEL_H + 10, (10, 12, 0, 12), "qianyu-panel", InputMode::Full);
         wl.roundtrip();
         // 第三轮 roundtrip 期间的错误事件直接带出（否则后续请求全部 BrokenPipe）
@@ -1739,6 +1792,14 @@ impl App {
         let (w, h, anchor, margins, ns) = match kind {
             MenuKind::Start => (MENU_W, MENU_H, 1 | 4, (74, 0, 0, 26), "qianyu-menu"),
             MenuKind::Power => (PWR_W, PWR_H, 1 | 8, (74, 24, 0, 0), "qianyu-power"),
+            MenuKind::Ctx { x, y, icon } => {
+                let h = ctx_h(icon);
+                let sw = if self.desktop.w > 0 { self.desktop.w } else { 1280 };
+                let sh = if self.desktop.h > 0 { self.desktop.h } else { 800 };
+                let cx = x.clamp(8, (sw - CTX_W - 8).max(8));
+                let cy = y.clamp(8, (sh - h - 8).max(8));
+                (CTX_W, h, 1 | 4, (cy, 0, 0, cx), "qianyu-ctxmenu")
+            }
         };
         let ls = LS::create(&mut self.wl, 3, anchor, w, h, 0, margins, ns, InputMode::Full);
         self.menu = Some(ls);
@@ -1792,6 +1853,7 @@ impl App {
                                 -1
                             }
                         }
+                        MenuKind::Ctx { icon, .. } => hit_menu_ctx(icon, self.px, self.py),
                     };
                 }
             }
@@ -1842,10 +1904,17 @@ impl App {
             }
         } else if let Some(m) = self.menu.as_ref() {
             if m.alive && focus == m.wl_surface {
+                if let MenuKind::Ctx { icon, .. } = self.menu_kind {
+                    let idx = hit_menu_ctx(icon, self.px, self.py);
+                    self.close_menu();
+                    self.ctx_action(icon, idx);
+                    return;
+                }
                 let w = m.w as f64;
                 let act = match self.menu_kind {
                     MenuKind::Start => hit_menu_start(w, self.px, self.py),
                     MenuKind::Power => hit_menu_power(w, self.px, self.py),
+                    MenuKind::Ctx { .. } => Act::None,
                 };
                 self.close_menu();
                 if act == Act::Wallpaper {
@@ -1853,6 +1922,53 @@ impl App {
                 } else if let Some(cmd) = act_cmd(act) {
                     launch(cmd);
                 }
+            }
+        }
+    }
+
+    fn right_click(&mut self) {
+        let focus = match self.focus {
+            Some(f) => f,
+            None => return,
+        };
+        if focus == self.desktop.wl_surface {
+            let icon = hit_icon(self.px, self.py).map(|v| v as i32).unwrap_or(-1);
+            self.open_menu(MenuKind::Ctx { x: self.px as i32, y: self.py as i32, icon });
+        } else if self.menu.as_ref().map(|m| m.alive && m.wl_surface == focus).unwrap_or(false) {
+            self.close_menu();
+        }
+    }
+
+    fn ctx_action(&mut self, icon: i32, idx: i32) {
+        if idx < 0 {
+            return;
+        }
+        if icon >= 0 {
+            let i = icon as usize;
+            match idx {
+                0 => launch(ICONS[i].cmd),
+                1 => {
+                    let msg = format!(
+                        "名称：{}\\n命令：{}\\n归属：qianyu {} 内置桌面快捷方式\\n公司：蒙阴乾羽网络科技有限公司",
+                        ICONS[i].label, ICONS[i].cmd, VERSION
+                    );
+                    launch(&format!("qianyu-notice \"属性 - {}\" \"{}\" info", ICONS[i].label, msg));
+                }
+                2 => {
+                    self.desktop.dirty = true;
+                }
+                _ => {}
+            }
+        } else {
+            match idx {
+                0 => self.next_wallpaper(),
+                1 => launch("qianyu-terminal"),
+                2 => launch("qianyu-files"),
+                3 => launch("qianyu-settings"),
+                4 => {
+                    self.desktop.dirty = true;
+                }
+                _ => {}
             }
         }
     }
@@ -1949,8 +2065,12 @@ impl App {
                 self.mark_hover_changed();
             }
             Ev::Button { button, state } => {
-                if button == 0x110 && state == 1 {
-                    self.click();
+                if state == 1 {
+                    if button == 0x110 {
+                        self.click();
+                    } else if button == 0x111 {
+                        self.right_click();
+                    }
                 }
             }
             Ev::Error(msg) => {
@@ -1985,7 +2105,11 @@ impl App {
         render_ls(wl, panel, Kind::Panel, &sc);
         if let Some(m) = menu.as_mut() {
             if m.alive {
-                let k = if *menu_kind == MenuKind::Start { Kind::MenuStart } else { Kind::MenuPower };
+                let k = match *menu_kind {
+                    MenuKind::Start => Kind::MenuStart,
+                    MenuKind::Power => Kind::MenuPower,
+                    MenuKind::Ctx { icon, .. } => Kind::MenuCtx(icon),
+                };
                 render_ls(wl, m, k, &sc);
             }
         }
@@ -1999,13 +2123,15 @@ fn preview(dir: &str) -> i32 {
     let (year, mon, mday, hour, min, wday) = now_fields();
     let base = Scene { hover_icon: -1, hover_panel: -1, hover_menu: -1, wp: 0, year, mon, mday, hour, min, wday };
     let (w, h) = (1280i32, 760i32);
-    let cases: Vec<(&str, Scene, bool)> = vec![
-        ("desktop-0.png", Scene { wp: 0, ..base }, false),
-        ("desktop-1.png", Scene { wp: 1, ..base }, false),
-        ("desktop-2.png", Scene { wp: 2, ..base }, false),
-        ("menu.png", Scene { wp: 0, hover_icon: 1, hover_panel: 0, hover_menu: 2, ..base }, true),
+    let cases: Vec<(&str, Scene, bool, i32)> = vec![
+        ("desktop-0.png", Scene { wp: 0, ..base }, false, -2),
+        ("desktop-1.png", Scene { wp: 1, ..base }, false, -2),
+        ("desktop-2.png", Scene { wp: 2, ..base }, false, -2),
+        ("menu.png", Scene { wp: 0, hover_icon: 1, hover_panel: 0, hover_menu: 2, ..base }, true, -2),
+        ("ctx-desktop.png", Scene { wp: 1, ..base }, false, -1),
+        ("ctx-icon.png", Scene { wp: 2, ..base }, false, 1),
     ];
-    for (name, sc, menu_open) in cases {
+    for (name, sc, menu_open, ctx) in cases {
         unsafe {
             let surf = cairo_image_surface_create(0, w, h);
             let cr = cairo_create(surf);
@@ -2025,6 +2151,12 @@ fn preview(dir: &str) -> i32 {
                 cairo_save(cr);
                 cairo_translate(cr, (w - 24 - PWR_W) as f64, 74.0);
                 draw_menu_power(cr, PWR_W as f64, PWR_H as f64, &Scene { hover_menu: 0, ..sc });
+                cairo_restore(cr);
+            }
+            if ctx >= -1 {
+                cairo_save(cr);
+                cairo_translate(cr, 430.0, 190.0);
+                draw_menu_ctx(cr, CTX_W as f64, ctx_h(ctx) as f64, &Scene { hover_menu: 1, ..sc }, ctx);
                 cairo_restore(cr);
             }
             cairo_surface_flush(surf);
@@ -2066,6 +2198,12 @@ fn main() {
     log_app("qianyu-desktop 启动");
     if std::env::var("QIANYU_DEMO_MENU").ok().as_deref() == Some("1") {
         app.open_menu(MenuKind::Start);
+    }
+    // 调试用：QIANYU_DEMO_CTX=1 展开桌面空白处右键菜单；=icon 展开图标右键菜单（默认不设置）
+    match std::env::var("QIANYU_DEMO_CTX").ok().as_deref() {
+        Some("1") => app.open_menu(MenuKind::Ctx { x: 430, y: 250, icon: -1 }),
+        Some("icon") => app.open_menu(MenuKind::Ctx { x: 40, y: 130, icon: 1 }),
+        _ => {}
     }
     while app.alive {
         app.wl.read_some(120);

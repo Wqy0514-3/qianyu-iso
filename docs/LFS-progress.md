@@ -227,3 +227,22 @@ ew_id（应含 buffer_id 共 6 个 u32）
 ### 下一步（阶段 6 续）
 - Waydroid（APK 双击安装 + 桌面快捷方式 + 右键 打开/卸载/权限管理）、Wine（EXE 双击安装 + 右键卸载）、DEB 安装器
 - 桌面右键菜单全中文、linux-firmware 全量驱动、最终 ISO 与开源仓库同步
+
+### 阶段 6 续（2026-12-29 第六轮）：桌面右键菜单全中文 ✅
+
+1. **qianyu-desktop 桌面壳新增右键菜单**（`desktop/qianyu-desktop/src/main.rs`）：
+   - 桌面背景图层输入区域由“仅 4 个图标矩形”改为全屏 `InputMode::Full`，空白桌面可接收右键；`Ev::Button` 新增 `0x111`（右键）→ `right_click()`
+   - 新增 `MenuKind::Ctx { x, y, icon }` 与 `Kind::MenuCtx(icon)`、`draw_menu_ctx()`（奶白圆角卡片 + 莓粉描边 + 悬停莓粉高亮 + 彩色圆点，字体 Noto Sans CJK SC Bold 14px，全中文）
+   - **空白桌面右键 5 项**：更换壁纸、打开终端、打开文件管理器、系统设置、刷新桌面
+   - **桌面图标右键 3 项**：打开、属性（qianyu-notice 弹窗显示名称/命令/归属/公司）、刷新桌面；菜单位置按屏幕边界自动收拢，不溢出
+   - 调试钩子：环境变量 `QIANYU_DEMO_CTX=1|icon` + autostart 的 `/etc/qianyu/demo-ctx` 标记（默认不存在）；验证后已从镜像移除
+2. **验证**：
+   - 本地预览（chroot 内运行 `--preview`）：`lfs-cache/preview-ctx/ctx-desktop.png`、`ctx-icon.png`
+   - 虚拟机实测：`lfs-cache/vm-shot-s6-ctx1.png`（右键菜单在桌面正常展开、中文字体清晰、风格与桌面一致）；清理后干净镜像 `lfs-cache/vm-shot-s6-ctx-clean.png`（默认桌面无任何菜单/标记）
+3. 当前 VM 状态：干净镜像运行中（qianyu 桌面），`/etc/qianyu/demo-ctx` 已删除。
+
+### 下一步（阶段 6 续）
+- DEB 安装器（qianyu-deb：双击/右键安装、依赖补齐提示）
+- Waydroid（APK 双击安装 + 桌面快捷方式 + 右键 打开/卸载/权限管理）→ 需源码编译 waydroid/gbinder（Debian 包需 glibc 2.41，与 LFS 2.40 不兼容）
+- Wine（EXE 双击安装 + 右键卸载）
+- linux-firmware 全量驱动、最终 ISO 与开源仓库同步
