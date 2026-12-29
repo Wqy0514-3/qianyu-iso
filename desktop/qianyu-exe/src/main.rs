@@ -152,6 +152,21 @@ fn init_prefix() -> Result<(), String> {
         return Ok(());
     }
     let _ = fs::create_dir_all("/var/log/qianyu");
+    // 优先使用系统预装的兼容层模板：硬链接复制（不占额外磁盘、秒级完成），注册表做真实拷贝以便每个用户独立
+    const TPL: &str = "/usr/share/qianyu/wineprefix-template";
+    if Path::new(TPL).join(".qianyu-ready").exists() {
+        let script = format!(
+            "cp -al {t}/. {p}/ 2>/dev/null || cp -a {t}/. {p}/; cp -f {t}/*.reg {p}/ 2>/dev/null; touch {r}",
+            t = q(TPL),
+            p = q(&prefix.to_string_lossy()),
+            r = q(&ready.to_string_lossy())
+        );
+        append_wine_log(&format!("从预装模板初始化 Wine 兼容层：{}", script));
+        let st = Command::new("/bin/sh").arg("-c").arg(&script).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        if st.map(|s| s.success()).unwrap_or(false) && ready.exists() {
+            return Ok(());
+        }
+    }
     let script = format!(
         "export WINEPREFIX={p} WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml='; export PATH=/usr/bin:/bin:/usr/sbin:/sbin; \
          '{w}' wineboot --init >> /var/log/qianyu/wine.log 2>&1; \
@@ -195,7 +210,7 @@ fn launch_app(slug: &str) -> Result<(), String> {
     }
     let _ = fs::create_dir_all("/var/log/qianyu");
     let script = format!(
-        "export WINEPREFIX={p} WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml=' GTK_IM_MODULE= XMODIFIERS=; \
+        "export WINEPREFIX={p} WINEDEBUG=\"${{QIANYU_WINEDEBUG:-fixme-all,err+all}}\" WINEDLLOVERRIDES='mscoree,mshtml=' GTK_IM_MODULE= XMODIFIERS=; \
          export PATH=/usr/bin:/bin:/usr/sbin:/sbin; cd {d}; '{w}' './app.exe' >> /var/log/qianyu/wine.log 2>&1",
         p = q(&wineprefix().to_string_lossy()),
         d = q(&dir.to_string_lossy()),

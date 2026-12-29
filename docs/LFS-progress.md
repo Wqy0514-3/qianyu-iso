@@ -297,3 +297,13 @@ ew_id（应含 buffer_id 共 6 个 u32）
    - 本地预览：`lfs-cache/preview-exe/{confirm,installing,done}.png`、`lfs-cache/preview-ctx/ctx-dyn.png`（动态图标 + 右键菜单）
    - 虚拟机实测：`lfs-cache/vm-shot-s6-exe1.png`（Windows 应用安装器窗口显示「示例工具 32 位 x86 16.5 KB」+ 桌面动态图标「示例软件」）；验证后清理演示标记/示例程序并重建干净镜像，`lfs-cache/vm-shot-s6-exe-clean.png`
    - 说明：Wine 的 Wayland 窗口在真实桌面会话下的显示效果待下一步在虚拟机中点击「安装并运行」进一步确认（无头测试环境无 Wayland 显示）
+
+### 阶段 6 续（第八轮补充）：Wine 实机验证与首次启动加速 ✅
+
+1. **真机 Wayland 窗口验证**：在虚拟机真实桌面会话（labwc + 自研桌面壳）中通过 `qianyu-exe --cli` 安装并启动 32 位测试程序，Wine 9 的 `winewayland.drv` 成功在 Wayland 桌面显示窗口（`lfs-cache/vm-shot-s6-exe-win.png`：窗口标题与内容「qianyu 示例程序」正常渲染，桌面同时出现动态快捷方式「示例工具」）。验证了「双击 .exe → 安装 → 桌面快捷方式 → 运行」全链路在真实桌面可用。
+2. **预置 Wine 兼容层模板（加速首次安装）**：
+   - 新增 `scripts/lfs-s6-wine-template.sh`：在 chroot 内执行 `wineboot --init` → `wineserver -w` 等待全部后台进程退出 → `wine reg add HKCU\Software\Wine\Drivers Graphics=wayland` → 复制到 `/usr/share/qianyu/wineprefix-template`（约 443M，已设置 `Graphics=wayland`，含 `.qianyu-ready` 标记），并自检（`wow64.dll` 大小 223455 与新鲜前缀一致、`smoke32.exe` 运行输出正常）
+   - `qianyu-exe`：首次配置兼容环境时优先 `cp -al` 硬链接复制模板到 `~/.local/share/qianyu/wineprefix`（不占额外磁盘、秒级完成），注册表 `*.reg` 做真实拷贝保证每用户独立；模板不存在时回退到 `wineboot --init` 流程
+   - 修复踩坑记录：① 初始化时不能用管道捕获 wineboot 输出（wineserver 继承管道导致永久阻塞），已改为重定向到日志并读取退出状态；② 生成模板时必须 `wineserver -w` 等待写完再复制，否则会复制到写了一半的 `wow64.dll`（223453 vs 223455 字节），导致 `init_wow64 could not load wow64.dll c0000130`
+   - 运行日志默认 `WINEDEBUG=${QIANYU_WINEDEBUG:-fixme-all,err+all}`（只记录错误，便于排查，用户可用环境变量覆盖）
+3. **验证补充**：虚拟机内 `qianyu-exe --cli` 从模板初始化耗时 1 秒内完成（日志时间戳同秒），Wine 成功启动 `app.exe` 并显示窗口；测试后已清理 `/root/下载`、`/root/.local`、autostart 测试钩子并重建干净镜像（约 6.9G）
