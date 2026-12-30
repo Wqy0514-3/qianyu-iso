@@ -380,6 +380,18 @@ unsafe fn draw_glyph(cr: *mut c_void, kind: &str, x: f64, y: f64) {
             fill_circle(cr, x + 26.0, y + 34.0, 2.2, hx(0x4B3340, 0.72));
             fill_circle(cr, x + 38.0, y + 34.0, 2.2, hx(0x4B3340, 0.72));
         }
+        "install" => {
+            // 安装器：向下箭头 + 底座
+            fill_rrect(cr, x + 29.0, y + 14.0, 6.0, 22.0, 3.0, white);
+            cairo_new_path(cr);
+            cairo_move_to(cr, x + 20.0, y + 32.0);
+            cairo_line_to(cr, x + 32.0, y + 44.0);
+            cairo_line_to(cr, x + 44.0, y + 32.0);
+            cairo_close_path(cr);
+            set_col(cr, white);
+            cairo_fill(cr);
+            fill_rrect(cr, x + 16.0, y + 46.0, 32.0, 6.0, 3.0, white);
+        }
         "power" => {
             let c = hx(0x8D7783, 0.95);
             cairo_new_path(cr);
@@ -741,6 +753,7 @@ unsafe fn draw_desktop_icons(cr: *mut c_void, sc: &Scene, dyns: &[DynIcon]) {
                 "exe" => (&d.name, 0xD9CCFF, 0xA78BFA, "exe"),
                 "apk" => (&d.name, 0xBFEFD9, 0x7FD3B8, "apk"),
                 "deb" => (&d.name, 0xFFC4DA, 0xFF94BE, "exe"),
+                "install" => (&d.name, 0xFFD6B8, 0xFF9EB8, "install"),
                 _ => (&d.name, 0xD9CCFF, 0xA78BFA, "exe"),
             }
         };
@@ -1700,6 +1713,7 @@ const CTX_DESKTOP: [&str; 5] = ["更换壁纸", "打开终端", "打开文件管
 const CTX_ICON: [&str; 3] = ["打开", "属性", "刷新桌面"];
 const CTX_DYN: [&str; 4] = ["打开", "卸载", "属性", "刷新桌面"];
 const CTX_DYN_APK: [&str; 5] = ["打开", "权限管理", "卸载", "属性", "刷新桌面"];
+const CTX_DYN_INSTALL: [&str; 3] = ["打开", "属性", "刷新桌面"];
 
 // 该桌面图标是否为安卓应用（决定右键菜单是否带「权限管理」）
 fn icon_is_apk(dyns: &[DynIcon], icon: i32) -> bool {
@@ -1711,9 +1725,21 @@ fn icon_is_apk(dyns: &[DynIcon], icon: i32) -> bool {
     false
 }
 
+// 该桌面图标是否为系统安装器快捷方式（不显示「卸载」）
+fn icon_is_install(dyns: &[DynIcon], icon: i32) -> bool {
+    if icon >= ICONS.len() as i32 {
+        if let Some(d) = dyns.get((icon - ICONS.len() as i32) as usize) {
+            return d.icon == "install";
+        }
+    }
+    false
+}
+
 fn ctx_rows(dyns: &[DynIcon], icon: i32) -> &'static [&'static str] {
     if icon >= ICONS.len() as i32 {
-        if icon_is_apk(dyns, icon) {
+        if icon_is_install(dyns, icon) {
+            &CTX_DYN_INSTALL
+        } else if icon_is_apk(dyns, icon) {
             &CTX_DYN_APK
         } else {
             &CTX_DYN
@@ -2118,6 +2144,26 @@ impl App {
             // 动态桌面快捷方式（安装的应用）
             let j = (icon - ICONS.len() as i32) as usize;
             let Some(d) = self.dyns.get(j).cloned() else { return };
+            if d.icon == "install" {
+                // 安装器快捷方式：打开 / 属性 / 刷新（无卸载）
+                match idx {
+                    0 => launch(&d.cmd),
+                    1 => {
+                        let msg = format!(
+                            "名称：{}\\n标识：{}\\n启动命令：{}\\n归属：qianyu {} 系统安装器\\n公司：蒙阴乾羽网络科技有限公司",
+                            d.name, d.slug, d.cmd, VERSION
+                        );
+                        launch(&format!("qianyu-notice \"属性 - {}\" \"{}\" info", d.name, msg));
+                    }
+                    2 => {
+                        self.dyns = load_dyns();
+                        self.dyn_sig = dyn_sig();
+                        self.desktop.dirty = true;
+                    }
+                    _ => {}
+                }
+                return;
+            }
             if d.icon == "apk" {
                 // 安卓应用：打开 / 权限管理 / 卸载 / 属性 / 刷新
                 match idx {

@@ -1,0 +1,15 @@
+[package]
+name = "qianyu-install"
+version = "1.0.0"
+edition = "2021"
+description = "qianyu 1.0.0 硬盘安装器（中文图形界面 + 命令行，支持 BIOS/UEFI 双启动）"
+
+[dependencies]
+qianyu-ui = { path = "../qianyu-ui" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

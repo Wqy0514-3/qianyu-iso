@@ -1,0 +1,97 @@
+#!/bin/sh
+# qianyu 1.0.0 Live 启动脚本（initramfs init）
+# 流程：挂载 ISO（自动扫描光驱/USB）→ loop 挂载 squashfs → tmpfs + overlay 合并根
+#       → 绑定 /opt/qianyu-live/{rootfs,cdrom} → 写入 Live 标记与安装器桌面项 → switch_root 到 systemd
+# 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+exec >/dev/console 2>&1
+DEBUG=0
+grep -q 'qianyu.debug=1' /proc/cmdline 2>/dev/null && DEBUG=1
+say() { [ "$DEBUG" = 1 ] && echo "[qianyu-live] $*"; return 0; }
+panic() {
+    echo "[qianyu-live] FAILED: $*"
+    echo "[qianyu-live] 启动失败：$*（诊断 shell，输入 exit 重启）"
+    exec /bin/sh
+}
+
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /dev /proc /sys /run /cdrom /lower /newroot /tmp
+mount -t proc proc /proc 2>/dev/null || panic "无法挂载 /proc"
+mount -t sysfs sysfs /sys 2>/dev/null || panic "无法挂载 /sys"
+
+# 80% 内存作为 overlay 可写层（Live 模式不写硬盘）
+mount -t tmpfs -o size=80% tmpfs /run 2>/dev/null || panic "无法挂载内存文件系统"
+mkdir -p /run/qianyu-live/upper /run/qianyu-live/work
+
+# 1. 扫描包含 qianyu 根文件系统的 ISO 设备
+ISO_DEV=""
+for d in /dev/sr0 /dev/sr1 /dev/sr2 /dev/sr3 /dev/vda /dev/vda1 /dev/sda /dev/sda1 /dev/sdb /dev/sdb1 /dev/nvme0n1 /dev/nvme0n1p1; do
+    [ -b "$d" ] || continue
+    if mount -t iso9660 -o ro "$d" /cdrom 2>/dev/null; then
+        if [ -f /cdrom/qianyu/rootfs.squashfs ]; then
+            ISO_DEV="$d"
+            break
+        fi
+        umount /cdrom 2>/dev/null || true
+    fi
+done
+[ -n "$ISO_DEV" ] || panic "未找到 qianyu 安装光盘（qianyu/rootfs.squashfs）"
+say "已找到系统镜像：$ISO_DEV"
+
+# 2. 挂载只读根文件系统（SquashFS）
+[ -e /dev/loop0 ] || mknod /dev/loop0 b 7 0 2>/dev/null || true
+if ! losetup /dev/loop0 /cdrom/qianyu/rootfs.squashfs 2>/dev/null; then
+    dmesg | tail -n 12
+    panic "losetup 失败"
+fi
+if ! mount -t squashfs -o ro /dev/loop0 /lower; then
+    dmesg | tail -n 20
+    grep -i squash /proc/filesystems || true
+    panic "挂载 SquashFS 失败"
+fi
+
+# 3. 用 tmpfs 可写层叠加为可读写根
+mount -t overlay overlay -o lowerdir=/lower,upperdir=/run/qianyu-live/upper,workdir=/run/qianyu-live/work /newroot 2>/dev/null || panic "挂载 overlay 失败"
+
+for d in proc sys dev run tmp root opt opt/qianyu-live opt/qianyu-live/rootfs opt/qianyu-live/cdrom etc/qianyu; do
+    mkdir -p "/newroot/$d"
+done
+chmod 1777 /newroot/tmp 2>/dev/null || true
+chmod 755 /newroot/run 2>/dev/null || true
+
+# 4. 把只读根与光盘暴露给运行时（安装器从 /opt/qianyu-live/rootfs 复制系统）
+mount -o bind /lower /newroot/opt/qianyu-live/rootfs 2>/dev/null || panic "绑定只读根失败"
+mount -o bind /cdrom /newroot/opt/qianyu-live/cdrom 2>/dev/null || panic "绑定光盘失败"
+
+# 5. Live 模式标记 + 清空 fstab（避免 systemd 按硬盘分区重挂根）
+printf '# qianyu 1.0.0 Live 模式：根文件系统为内存叠加层，不写入硬盘\n' > /newroot/etc/fstab
+printf '1\n' > /newroot/etc/qianyu/live-mode
+
+# 6. 在桌面生成“安装 qianyu”快捷方式（中文名称，专属安装图标，无卸载项）
+mkdir -p /newroot/root/.local/share/qianyu/desktop
+cat > /newroot/root/.local/share/qianyu/desktop/qianyu-install.conf <<'EOF'
+slug=qianyu-install
+name=安装 qianyu
+cmd=/usr/bin/qianyu-install
+uninstall=
+icon=install
+EOF
+chmod 644 /newroot/root/.local/share/qianyu/desktop/qianyu-install.conf 2>/dev/null || true
+
+# 7. 若从“安装 qianyu 到硬盘”菜单进入，桌面启动后自动打开安装器
+if grep -q 'qianyu.install=1' /proc/cmdline 2>/dev/null; then
+    if [ -f /newroot/etc/xdg/labwc/autostart ]; then
+        printf '\n(sleep 4; /usr/bin/qianyu-install) &\n' >> /newroot/etc/xdg/labwc/autostart
+    fi
+    say "已启用自动打开安装器"
+fi
+
+# 8. 交接给 systemd
+mount --move /dev /newroot/dev 2>/dev/null || mount -o move /dev /newroot/dev 2>/dev/null || true
+mount --move /proc /newroot/proc 2>/dev/null || mount -o move /proc /newroot/proc 2>/dev/null || panic "移动 /proc 失败"
+mount --move /sys /newroot/sys 2>/dev/null || mount -o move /sys /newroot/sys 2>/dev/null || true
+
+say "启动系统…"
+exec switch_root /newroot /sbin/init || panic "switch_root 失败"

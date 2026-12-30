@@ -47,6 +47,10 @@ cat /etc/qianyu/modules/*/meta  # 各功能模块元数据
 | `/boot/vmlinuz-6.8.12-qianyu` | 内核 |
 | `/usr/share/qianyu/docs/` | 系统文档（本目录） |
 | `/usr/bin/qianyu-apk` | 安卓 APK 安装/启动/卸载/权限管理（Rust，自研） |
+| `/usr/bin/qianyu-install` | 硬盘安装器（Rust + qianyu-ui；中文图形界面 + `--cli` / `--list-disks`） |
+| `/etc/qianyu/live-mode` | 存在表示当前为安装光盘试用模式（内存叠加层，不写硬盘） |
+| `/opt/qianyu-live/rootfs` | 试用模式下只读 SquashFS 根（安装器从此复制系统到硬盘） |
+| `/opt/qianyu-live/cdrom` | 试用模式下挂载的安装光盘 |
 | `/usr/bin/qianyu-android-init` | Waydroid 安卓环境首次初始化（离线镜像 + 软件渲染属性 + 多窗口） |
 | `/usr/share/waydroid-extra/images/` | 内置 LineageOS 20 x86_64 系统镜像（system.img / vendor.img，离线） |
 | `/usr/lib/waydroid/` | 宿主侧 Waydroid 工具（已打补丁：不设置 policy_control 沉浸策略） |
@@ -57,7 +61,8 @@ cat /etc/qianyu/modules/*/meta  # 各功能模块元数据
 
 - 内置（=y）：ext4、VFAT、ISO9660、SquashFS、OverlayFS、EROFS、FUSE、VirtIO（块/网/控制台/GPU）、AHCI、NVMe、USB 存储/打印机、xHCI/EHCI/OHCI/UHCI、HID 触控板（hid-multitouch）、USB HID、cgroups/namespaces/seccomp/PSI、nftables/iptables NAT、**Android Binder（binder,hwbinder,vndbinder）+ binderfs**（Waydroid 必需）。
 - 模块（=m）：Intel/Realtek/MediaTek/Atheros/Broadcom 无线网卡驱动、蓝牙（btusb/hciuart）、显卡（i915/amdgpu/nouveau/vmwgfx/vboxvideo/qxl）、声卡（HDA 全套 + USB 音频）、摄像头 UVC、USB 网卡、VirtualBox/VMware 驱动、NTFS3/exFAT/Btrfs/XFS/F2FS 等。
-- 固件路径：`/usr/lib/firmware/`（linux-firmware，阶段 5 装入）。
+- 固件路径：`/usr/lib/firmware/`（`/lib` 指向 `usr/lib`）。已内置 Debian `firmware-nonfree 20261124-1` 全量固件包并叠加旧版/上游固件：约 3631 个固件文件、3465 个符号链接、1.4 GiB；覆盖 Intel/Realtek/MediaTek/Atheros/Broadcom 无线网卡与蓝牙、AMD/Intel/NVIDIA 显卡、声卡、摄像头、打印机、USB 设备等。`regulatory.db` 链接到 Debian `wireless-regdb`；WiFi 模块按需由 udev modalias 自动加载。
+- 注意：当前内核未启用 `CONFIG_FW_LOADER_COMPRESS`，固件必须保持未压缩状态；重新注入时请使用 `scripts/lfs-s5-inject-firmware.py`。
 
 ## 6. 排障命令
 
@@ -86,7 +91,19 @@ waydroid shell -- logcat -d | tail -50   # 安卓日志
 - 宿主 `/usr/lib/waydroid/tools/actions/app_manager.py` 已移除 `policy_control=immersive.status/full` 设置，避免每次打开应用强制改变显示配置引发 HWC 热插拔竞态与 SurfaceFlinger 崩溃。
 - 若图形服务异常，`qianyu-apk --launch` 会自动检测 SurfaceFlinger 是否崩溃/重启并重启显示合成服务后重新拉起应用。
 
-## 7. 构建来源
+## 7. 系统镜像与安装器
+
+- 最终镜像：`qianyu-1.0.0-amd64.iso`（BIOS + UEFI 混合启动，卷标 `QIANYU_1_0`，约 3.5 GiB）。
+- 光盘结构：
+  - `/boot/vmlinuz-6.8.12-qianyu` 内核，`/boot/initrd.img-6.8.12-qianyu` 自建 busybox initramfs
+  - `/boot/grub/grub.cfg` 中文启动菜单（试用体验 / 安装到硬盘 / 兼容模式）
+  - `/qianyu/rootfs.squashfs` 只读根（gzip 压缩，内核启用 `CONFIG_SQUASHFS_ZLIB`，未启用 zstd/xz）
+  - `/qianyu/esp.img` 64 MiB FAT32 EFI 启动分区镜像（含 `BOOTX64.EFI`，安装器写入硬盘 UEFI 分区）
+- 试用启动流程：initramfs 扫描 `/dev/sr*`、USB/虚拟磁盘等寻找 `/qianyu/rootfs.squashfs` → loop 挂载 SquashFS → tmpfs（80% 内存）+ overlay 合并可读写根 → 绑定 `/opt/qianyu-live/{rootfs,cdrom}` → 写入 `/etc/qianyu/live-mode` 与 `qianyu-install.conf` 桌面项 → `switch_root /sbin/init`。内核参数 `qianyu.install=1`（启动菜单第二项）会在桌面启动后自动打开安装器；`qianyu.debug=1` 输出启动诊断日志到控制台。
+- 安装器流程（`desktop/qianyu-install`，Rust）：枚举 `/sys/block` 磁盘（排除 loop/ram/sr 等）→ 写入保护性 MBR + 主/备 GPT（p1 1 MiB BIOS boot、p2 64 MiB ESP、p3 剩余 ext4）→ 偏移写入 `esp.img` → 创建 ext4 根并挂载 → `cp -a` 复制根 → 写 `/etc/fstab` 与 `/boot/grub/grub.cfg` → chroot 执行 `grub-install --target=i386-pc` 安装 BIOS 引导 → 卸载完成。
+- 重新构建：在 WSL Debian 主机执行 `scripts/lfs-iso-build.sh`（约 2 分钟；`SKIP_SQUASH=1` 可复用 `/root/qianyu-lfs/iso/rootfs.cached.squashfs` 仅重打 initramfs/ISO）；安装器与桌面组件用 `scripts/build-desktop.sh qianyu-install qianyu-desktop` 编译。
+
+## 8. 构建来源
 
 系统由 `Linux From Scratch 12.2 (systemd)` 从源码编译，构建脚本开源在：
 - GitHub: https://github.com/Wqy0514-3/qianyu-iso

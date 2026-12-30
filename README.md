@@ -1,86 +1,86 @@
-# qianyu-iso · qianyu（乾羽）1.1 LTS
+# qianyu-iso · qianyu（乾羽）1.0.0
 
-> 现代 · 可爱 · 简约的中文 Linux 桌面发行版
-> 出品：**蒙阴乾羽网络科技有限公司** · 邮箱：qy@qycn.cc · 官网：https://qy69.cn
+> 现代 · 可爱 · 简约的全中文 Linux 桌面发行版<br>
+> 出品：**蒙阴乾羽网络科技有限公司** · 邮箱：qy@qycn.cc · 官网：https://qy69.cn<br>
+> 构建：**Linux From Scratch 12.2（systemd）+ Linux 内核 6.8.12-qianyu**，从源码编译
 
-qianyu 基于 **Ubuntu 24.04 LTS（Noble）** 与 **KDE Plasma 5.27** 深度定制：保留完整 Linux 命令与 apt 生态，预装 Firefox、Wine、Waydroid（离线安卓镜像内置）、Fcitx5 + Rime 中文输入法，全中文界面，默认不强制密码，模块化设计，所有定制文件都集中在 `overlay/` 与 `scripts/` 中，便于二次开发与维护。
+qianyu 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面、提示、右键菜单、设置、终端菜单、安装器与系统手册全面中文化；默认免密码免登录、不向外部服务器上报数据；内置 Firefox、Wine（轻量 EXE）、Waydroid（APK）、自研 DEB 安装器、开源中文输入法与全量硬件驱动固件。
+
+## 立即获取
+
+| 内容 | 位置 |
+| --- | --- |
+| 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.42 GiB） |
+| ISO SHA256 | `9671e0aca32509453508a8deee7511dbc0f3b2248cf1cde255fbc189fb25ac17` |
+| 发布说明 / 交付文档 | [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)（同 `docs/qianyu-1.0.0-发布说明.md`） |
+| VirtualBox 调试虚拟机 | `vm/qianyu/qianyu.vbox`（虚拟机名 `qianyu`） |
+| 验证截图 | `docs/screenshots/` |
+| 构建进度记录 | `docs/LFS-progress.md` |
 
 ## 特性一览
 
-| 类别 | 说明 |
+- **全中文体验**：桌面、右键菜单、设置、终端、安装器、系统手册均为中文；面向不会英文的普通用户。
+- **现代可爱简约**：浅色莓粉主题为默认，可切换深色壁纸；自研 Rust 桌面壳与统一窗口组件。
+- **默认桌面**：仅回收站、浏览器、文件管理器、终端 4 个图标；无内置游戏；试用桌面额外显示「安装 qianyu」。
+- **保留 Linux 命令**：bash、coreutils、util-linux、iproute2、systemd 等完整终端环境。
+- **火狐浏览器**：默认中文搜索主页、恢复上次未关闭会话、修复联网与窗口按钮。
+- **Windows 应用**：内置 Wine 9.0 与 `qianyu-exe`，双击 `.exe` 安装并创建桌面快捷方式，右键卸载。
+- **安卓应用**：内置 Waydroid 离线镜像与 `qianyu-apk`，双击 `.apk` 安装，桌面右键支持打开 / 权限管理 / 卸载。
+- **DEB 软件包**：自研 `qianyu-deb` 中文安装器，双击 `.deb` 安装并登记卸载信息。
+- **中文输入法**：默认内置开源 Fcitx5 中文输入法，可在设置中更换。
+- **免密码 / 免登录**：开机自动登录，日常操作不强制密码；需要时由用户在设置中自行开启。
+- **隐私**：不需要账号登录，不向任何外部服务器上报数据。
+- **模块化**：功能按 `/etc/qianyu/modules/` 独立组织，便于维护、启停与二次开发。
+- **环境变量**：支持 `/etc/environment`、`/etc/qianyu/env.d/*.sh`、`~/.qianyu/env.sh` 与 `qianyu env` 命令。
+- **全量驱动固件**：内核模块 + 1.4 GiB `linux-firmware`，覆盖 WiFi、蓝牙、USB、触控板、显卡、声卡、摄像头、打印机等。
+- **Agent 可读文档**：`/usr/share/qianyu/docs/` 下提供系统介绍、使用教程与 Agent 开发指南。
+- **安装器**：Rust 编写的中文图形安装器 `qianyu-install`，自动创建 GPT 三分区（BIOS 启动分区 + 64 MiB EFI 分区 + ext4 根分区），支持 BIOS / UEFI 双启动。
+
+## 仓库结构
+
+| 目录 | 说明 |
 | --- | --- |
-| 桌面体验 | 马卡龙粉紫「现代可爱简约」主题、Win11 风格居中悬浮任务栏、中文用户目录；桌面默认仅 4 个图标：回收站、文件管理器、终端、Firefox；自带游戏全部移除 |
-| 全中文 | 系统、右键菜单、系统设置各页面、终端菜单、系统手册均为中文；「系统设置 → 关于此系统」展示乾羽公司与系统信息（已移除 KDE 自带「用户反馈」模块） |
-| 浏览器 | Firefox：首启为中文搜索主页并恢复上次会话（不默认打开官网）、粉色主题、窗口按钮清晰可见；已修复 DNS 联网，关闭全部遥测 |
-| 安卓应用 | 内置 Waydroid 离线镜像（无需联网下载环境）。**双击 `.apk` 即安装并自动生成桌面快捷方式**；右键快捷方式可「打开应用 / 卸载应用 / 权限管理」 |
-| Windows 应用 | 预装 Wine。**双击 `.exe` 快速安装**（每个应用独立 WINEPREFIX，互不干扰）并生成桌面快捷方式；右键快捷方式可「打开应用 / 卸载应用 / 打开安装目录」 |
-| 软件包 | 支持 `.deb`（`sudo apt install ./xxx.deb` 或双击） |
-| 输入法 | 开源 Fcitx5 + Rime（默认），可一键切换到拼音 / IBus 等（`qianyu im set`） |
-| 密码策略 | 默认 `open`：开机自动登录，日常操作不强制输入密码；可随时切换 `strict`（`qianyu password-policy strict`） |
-| 驱动与固件 | 内置 linux-firmware、WiFi / 蓝牙 / USB / 笔记本触控板 / 显卡 / 声卡驱动微码，CUPS 打印与扫描驱动全量预装 |
-| 模块化 | 每个功能是 `/etc/qianyu/modules/` 下的独立脚本，`qianyu module list/status/apply` 管理 |
-| 环境变量 | `qianyu env set/unset/list`，支持用户级 `~/.config/environment.d` 与系统级 `/etc/environment.d` |
-| Agent 友好 | 系统介绍与教程写入 `/usr/share/qianyu/docs/`（SYSTEM / TUTORIAL / MODULES / AGENT-GUIDE / manual.html）及 `/etc/qianyu/AGENTS.md`，可被 Agent 直接读取 |
-| 公司信息 | 蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn（写入 os-release、lsb-release、issue、关于此系统、Plymouth 与安装器品牌） |
+| `desktop/` | 自研 Rust 桌面组件（`qianyu-ui`、`qianyu-desktop`、`qianyu-install`、`qianyu-term`、`qianyu-deb`、`qianyu-exe`、`qianyu-apk` 等） |
+| `scripts/` | LFS 构建脚本、固件注入、Rust 组件构建、raw 镜像与最终 ISO 构建脚本 |
+| `system-files/` | 系统定制文件（配置、主题、模块、文档、工具入口等），由同步脚本注入 LFS |
+| `docs/` | 发布说明、LFS 构建进度、路线图、验证截图 |
+| `vm/` | 虚拟机配置与最终 ISO（大文件按仓库策略管理） |
+| `overlay/` | 早期定制方案归档（当前 1.0.0 以 `desktop/` + `scripts/lfs-*.sh` + `system-files/` 为准） |
 
-## 新路线：真·LFS 从零构建（qianyu 1.2，开发中）
+## 从源码构建
 
-1.1 LTS 基于 Ubuntu 24.04 定制；从 1.2 起改为按 **Linux From Scratch 12.2（systemd 版）** 从源码构建完全自有的发行版：
-
-- **内核**：Linux 6.8.12 源码 + Ubuntu 通用驱动配置 + 内置 binder（Waydroid 安卓兼容），内核版本串不含 Ubuntu 字样
-- **工具链**：binutils 2.43.1 → gcc 14.2.0 → Linux 6.8.12 头文件 → glibc 2.40 → libstdc++，交叉工具链 → 第 6 章临时工具 → 第 7 章 chroot → 第 8 章最终系统（约 70 个源码包全部现编）
-- **桌面**：Qt / KDE 源码构建，现代简约双主题（浅色默认 + 深色可切换），界面全中文、面向不会英文的用户
-- **自研组件**：`qianyu` 命令行、快捷方式/应用管理工具等逐步用 Rust 重写；预读加速、关闭文件索引器等针对性优化
-- **构建脚本**：`scripts/lfs-*.sh` 按阶段推进，每个阶段都有 `.done` 断点标记可续跑；进度记录见 `docs/LFS-progress.md`，路线与工期见 `docs/qianyu-LFS路线图.md`
-
-| 阶段 | 脚本 | 状态 |
-| --- | --- | --- |
-| 0 源码准备（94 包 + 6.8.12 内核校验） | `lfs-s0-*.sh` / `lfs-kernel-parallel.sh` / `lfs-s0-verify.sh` | ✅ |
-| 1 交叉工具链（第 5 章） | `lfs-s1-toolchain.sh` | ✅ |
-| 2 临时工具 + binutils/gcc pass2（第 6 章） | `lfs-s2-ch6.sh` | ✅ |
-| 3 chroot 基础系统（第 7 章） | `lfs-s3-ch7.sh` + `lfs-s3-ch7-inner.sh` | ✅ |
-| 4 最终系统（第 8 章，分批） | `lfs-s4-chroot-run.sh` + `lfs-s4-ch8*-inner.sh` | 🚧 进行中 |
-| 5 qianyu 定制（主题/中文/Rust 工具/去 Ubuntu 字样） | — | 待开始 |
-| 6 打包 qianyu-1.2 ISO + 虚拟机验证 | — | 待开始 |
-
-## 目录结构
-
-```
-overlay/   直接叠加到 Ubuntu 根文件系统的全部定制文件（/etc、/usr 等，1.1 LTS 使用）
-scripts/   构建与各轮修复脚本（build-in-wsl.sh 为 1.1 构建入口；lfs-*.sh 为 1.2 LFS 路线各阶段脚本）
-docs/      qianyu 交付说明、LFS 路线图与进度（LFS-progress.md）
-vm/        调试用 VirtualBox 截图
-```
-
-## 构建方法（WSL2 + Debian）
-
-1. 准备 Ubuntu 24.04 LTS 基础 ISO，放到构建目录 `/root/qianyu-build/base.iso`；
-2. 在 WSL 中执行：
+在 Debian / WSL Debian（root）中执行：
 
 ```bash
-cd /root/qianyu-build
-bash scripts/build-in-wsl.sh extract
-bash scripts/build-in-wsl.sh unsquash
-bash scripts/build-in-wsl.sh chroot      # 安装依赖、语言包、Firefox、Wine、Waydroid、Fcitx5 等
-bash scripts/build-in-wsl.sh overlay     # 应用 overlay/ 定制
-bash scripts/build-in-wsl.sh repack      # 重新打包 squashfs
-bash scripts/build-in-wsl.sh mkiso       # 生成 qianyu-1.1-amd64.iso
+# 编译 Rust 桌面组件与安装器
+bash scripts/build-desktop.sh qianyu-install qianyu-desktop
+
+# 生成最终 ISO（SquashFS + busybox initramfs + ESP + 中文 GRUB 混合 ISO）
+bash scripts/lfs-iso-build.sh
+# 复用 SquashFS 缓存仅重建 initramfs / ISO：
+SKIP_SQUASH=1 bash scripts/lfs-iso-build.sh
+
+# 重新生成已安装态 raw 镜像
+bash scripts/lfs-image-build.sh
 ```
 
-> 后续迭代请勿重跑 `all/overlay/chroot/unsquash`（会覆盖已定制的 rootfs），只需按 `scripts/r*-fixes.sh` 修改后执行 `repack` + `mkiso`。
+构建产物位于 `/root/qianyu-lfs/iso/qianyu-1.0.0-amd64.iso` 与 `/root/qianyu-lfs/images/qianyu-1.0.0.raw`。
 
-## 虚拟机调试
+## 使用与安装
 
-```powershell
-& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" startvm qianyu --type gui
-```
+1. 用 `qianyu-1.0.0-amd64.iso` 启动电脑（实体机写入 U 盘；VirtualBox 挂载到光驱）。
+2. 在中文 GRUB 菜单选择「启动 qianyu 1.0.0（试用体验，不修改硬盘）」或「安装 qianyu 1.0.0 到硬盘（自动打开安装器）」。
+3. 在安装器中选择目标磁盘 → 下一步 → 确认清空并安装 → 完成后重启电脑。
+4. 详细教程见系统内 `/usr/share/qianyu/docs/02-使用教程.md` 与 [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)。
 
-虚拟机配置：4 vCPU / 6 GB 内存 / vmsvga + 3D 加速 / USB 平板。安装器为中文图形向导（Calamares）。
+## 开源仓库
 
-## 许可
+- Gitee：https://gitee.com/qywangluokeji/qianyu-iso
+- GitHub：https://github.com/Wqy0514-3/qianyu-iso
 
-本项目定制脚本与配置文件以 **GPL-3.0-or-later** 发布（见 `LICENSE`）。系统包含的 Ubuntu、KDE Plasma、Firefox、Wine、Waydroid、Fcitx5、Rime 等组件遵循各自上游开源许可。
+## 公司信息
 
----
+**蒙阴乾羽网络科技有限公司**<br>
+邮箱：qy@qycn.cc · 官网：https://qy69.cn
 
-© 2026 蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
+许可证与第三方开源组件声明见 `LICENSE` 及系统内「系统设置 → 关于 → 开源软件」。

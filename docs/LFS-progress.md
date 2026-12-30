@@ -326,3 +326,31 @@ ew_id（应含 buffer_id 共 6 个 u32）
    - 说明：多窗口标题栏为安卓系统自带的深色标题栏，与桌面浅色主题存在风格差异，后续可继续美化
 4. **文档**：系统手册 `/usr/share/qianyu/docs/02-使用教程.md` 增加安卓应用安装/使用/权限/卸载/命令行/排障完整章节；`03-Agent开发指南.md` 增加 Waydroid 关键路径与排障命令
 5. **调试钩子**：`/etc/qianyu/demo-android`（调用 `/root/android-test.sh` 进行虚拟机自动化测试），测试完成后必须删除并重建干净镜像
+
+### 阶段 6 续（2026-12-30 第十轮）：全量硬件固件注入（linux-firmware）✅
+
+1. **固件来源与注入**（`scripts/lfs-s5-inject-firmware.py`，WSL root 运行）：
+   - 从 USTC Debian 镜像下载 `firmware-nonfree 20261124-1` 全部 29 个二进制包（`firmware-iwlwifi`、`firmware-realtek`、`firmware-atheros`、`firmware-mediatek`、`firmware-brcm80211`、`firmware-amd-graphics`、`firmware-intel-graphics`、`firmware-nvidia-graphics`、`firmware-intel-sound`、`firmware-misc-nonfree`、`firmware-libertas`、`firmware-qcom-soc` 等）
+   - 叠加 `firmware-nonfree 20250410-2` 旧包、Debian 主仓库 `wireless-regdb 2026.09.03-1`（`regulatory.db` / `.p7s`）与 `firmware-linux-free 20241210-3`，再从上游 `linux-firmware-20240513` / `20230210` 归档补齐 6.8 内核仍会请求的 API 86 iwlwifi 等旧固件
+   - 内核配置 `CONFIG_FW_LOADER_COMPRESS` 未开启，注入脚本自动解压 `.xz/.zst`（本批 Debian 固件均为未压缩文件）
+2. **LFS 安装结果**：`/usr/lib/firmware`（`/lib -> usr/lib`）约 **3631 个固件文件 + 3465 个符号链接，1.4 GiB**；覆盖 WiFi/蓝牙（Intel/Realtek/MediaTek/Atheros/Broadcom）、AMD/Intel/NVIDIA 显卡、声卡、摄像头、打印机、USB 与笔记本触控板等。`regulatory.db -> regulatory.db-debian`，已清理 `ipw2x00.LICENSE` 断链。
+3. **驱动模块核对**：内核 6.8.12-qianyu 共 253 个模块、`modinfo -F firmware` 列出 1474 条固件名（含通配符/可选名称），已满足 1402 条；剩余 72 条为内核 `MODULE_FIRMWARE` 中标记但上游从未随 linux-firmware 发布的旧版/可选固件名（如 ath10k 旧版 `firmware-4.bin`、ath6k bdata、mrvl 旧型号、amdgpu 可选微码），不影响对应驱动正常探测与使用。
+4. **文档**：`/usr/share/qianyu/docs/02-使用教程.md` 增加“无线网卡/蓝牙/打印机等硬件”FAQ；`03-Agent开发指南.md` 更新固件路径、容量与注入方式。
+5. **验证**：重建干净 raw 镜像并转 VDI，在 VirtualBox 虚拟机启动确认桌面正常（仅回收站/浏览器/文件管理器/终端 4 个默认图标）；离线核对镜像内固件目录、模块与 `regulatory.db` 符号链接。
+
+### 阶段 7（2026-12-30 第十一轮）：最终 ISO、硬盘安装器与开源发布 ✅
+
+1. **Rust 硬盘安装器 `desktop/qianyu-install`**（纯 Rust + 自研 `qianyu-ui`，约 540 KB）：
+   - 中文图形界面（640×580，现代莓粉风格）：磁盘列表（型号/容量/挂载状态）、确认清空页、进度条、完成/失败页；支持 `--list-disks`、`--cli --disk /dev/sdX --yes`、`--preview <目录>`。
+   - 安装流程：保护性 MBR + 主/备 GPT（CRC32 校验）→ p1 1 MiB BIOS boot、p2 64 MiB EFI 系统分区、p3 剩余空间 ext4（卷标 `qianyu-root`）→ 偏移写入预置 `esp.img`（含 UEFI `BOOTX64.EFI`）→ `BLKRRPART` 重读分区 → 创建 ext4 → 挂载并 `cp -a` 复制完整系统 → 写 `/etc/fstab`（UUID）与中文 GRUB 配置 → chroot 执行 `grub-install --target=i386-pc` 安装 BIOS 引导；同时支持传统 BIOS 与 UEFI 双启动。
+   - 桌面 `qianyu-desktop` 新增 `install` 专属渐变图标与右键菜单（打开 / 属性 / 刷新桌面，不显示「卸载」）。
+2. **Live 启动链路**（`scripts/lfs-live-init` + `scripts/lfs-iso-build.sh`）：
+   - 自建 busybox initramfs（约 1.5 MB，含 glibc 动态库）：挂载 devtmpfs/proc/sys → 扫描光驱/USB/虚拟磁盘寻找 `/qianyu/rootfs.squashfs` → loop 挂载 SquashFS → tmpfs（80% 内存）+ overlay 合并可读写根 → 绑定 `/opt/qianyu-live/{rootfs,cdrom}` → 写入 `/etc/qianyu/live-mode` 与 `qianyu-install.conf` 桌面项 → `switch_root /sbin/init`。
+   - 实测发现内核仅启用 `CONFIG_SQUASHFS_ZLIB`（未启用 zstd/xz），SquashFS 改用 gzip 压缩（约 3.4 GiB）；`qianyu.install=1` 由启动菜单第二项传入，桌面启动后自动打开安装器；`qianyu.debug=1` 输出启动诊断。
+   - GRUB 中文菜单含试用体验、安装到硬盘、兼容模式、重启、关机；ISO 为 BIOS + UEFI 混合启动，卷标 `QIANYU_1_0`，BIO/UEFI El Torito 双引导镜像。
+3. **最终 ISO**：`/root/qianyu-lfs/iso/qianyu-1.0.0-amd64.iso`（3,667,847,168 字节，约 3.42 GiB），SHA256 `9671e0aca32509453508a8deee7511dbc0f3b2248cf1cde255fbc189fb25ac17`；复制到 `vm/qianyu/qianyu-1.0.0-amd64.iso`。
+4. **虚拟机验证**：
+   - BIOS 启动：中文 GRUB 菜单正常显示；Live 桌面正常进入，默认 4 图标 + 试用桌面「安装 qianyu」专属图标（截图 `vm/shots/iso-grub.png`、`iso-final-live.png`）；启动菜单第二项自动打开中文安装器并正确识别 `/dev/sda 16.0 GiB`（截图 `iso-final-install.png`）。
+   - UEFI 启动：临时 EFI 虚拟机（VirtualBox `--firmware efi` + 3D 加速）中文 GRUB 菜单与 Live 桌面均正常（截图 `uefi-grub.png`、`uefi-desktop3.png`；未开 3D 加速时虚拟显卡不满足 Wayland，会落到控制台，属虚拟机显卡配置限制）。
+   - 已删除临时 EFI 虚拟机；主虚拟机 `qianyu` 已用当前 LFS 重建 raw→VDI（`qianyu-disk-final.vdi`），BIOS 启动确认安装态桌面仅 4 个默认图标（截图 `final-installed.png`），光盘仍挂载在 SATA 端口 1 便于启动/安装测试，启动顺序为硬盘优先。
+5. **文档与开源**：系统内 `02-使用教程.md` 增加“从安装光盘安装到硬盘”，`03-Agent开发指南.md` 增加“系统镜像与安装器”；仓库新增 `qianyu-1.0.0-发布说明.md` 并重写 `qianyu-交付说明.md` / `README.md`，同步 Gitee 与 GitHub。
