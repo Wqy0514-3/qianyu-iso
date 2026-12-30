@@ -49,10 +49,12 @@ if [ "$QIANYU_IM" = "ibus" ] && [ -x /usr/bin/ibus-daemon ]; then
   export SDL_IM_MODULE=ibus
   export GLFW_IM_MODULE=ibus
 else
-  # Wayland 原生输入：GTK/Firefox 通过 text-input-v3 协议把输入交给 fcitx5，
-  # 候选词窗口由 fcitx5 通过 input-popup-surface 绘制（labwc 支持）；X11 应用走 XIM。
+  # 中文输入：GTK/Firefox/Qt 使用 fcitx5 的 GTK/Qt 输入法模块（经会话 D-Bus 连接 fcitx5，
+  # 候选窗由 fcitx5 的经典界面在 Wayland 上自绘，已在 Firefox 实测可见可选词）；
+  # 默认开机即处于中文拼音状态（/etc/xdg/fcitx5/config: ActiveByDefault=True），Ctrl+空格 切换中英文。
   export INPUT_METHOD=fcitx
-  export GTK_IM_MODULE=wayland
+  export GTK_IM_MODULE=fcitx
+  export QT_IM_MODULE=fcitx
   export XMODIFIERS=@im=fcitx
   export SDL_IM_MODULE=fcitx
   export GLFW_IM_MODULE=ibus

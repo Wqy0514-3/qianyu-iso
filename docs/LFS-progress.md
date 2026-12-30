@@ -354,3 +354,15 @@ ew_id（应含 buffer_id 共 6 个 u32）
    - UEFI 启动：临时 EFI 虚拟机（VirtualBox `--firmware efi` + 3D 加速）中文 GRUB 菜单与 Live 桌面均正常（截图 `uefi-grub.png`、`uefi-desktop3.png`；未开 3D 加速时虚拟显卡不满足 Wayland，会落到控制台，属虚拟机显卡配置限制）。
    - 已删除临时 EFI 虚拟机；主虚拟机 `qianyu` 已用当前 LFS 重建 raw→VDI（`qianyu-disk-final.vdi`），BIOS 启动确认安装态桌面仅 4 个默认图标（截图 `final-installed.png`），光盘仍挂载在 SATA 端口 1 便于启动/安装测试，启动顺序为硬盘优先。
 5. **文档与开源**：系统内 `02-使用教程.md` 增加“从安装光盘安装到硬盘”，`03-Agent开发指南.md` 增加“系统镜像与安装器”；仓库新增 `qianyu-1.0.0-发布说明.md` 并重写 `qianyu-交付说明.md` / `README.md`，同步 Gitee 与 GitHub。
+
+### 阶段 8（2026-12-30 第十二轮）：修复中文输入法（默认拼音、候选窗可见） ✅
+
+1. **根因定位（虚拟机实测）**：
+   - fcitx5 5.0.21 的 `waylandim` 前端能正常绑定 labwc 的 `zwp_input_method_manager_v2`，但火狐浏览器通过 `GTK_IM_MODULE=wayland` 的 GTK 原生模块无法把编辑事件接入 fcitx5（查看 Firefox 进程已加载 `im-wayland.so`，仍只显示裸拼音）；同时 fcitx5 默认 `ActiveByDefault=False`，开机后处于英文键盘状态，用户必须先按 Ctrl+空格 才能打拼音，而面板“中文”只是静态指示。
+2. **修复内容**：
+   - `system-files/usr/bin/qianyu-session`：fcitx5 模式改为 `GTK_IM_MODULE=fcitx`、`QT_IM_MODULE=fcitx`，保留 `XMODIFIERS=@im=fcitx`、`SDL_IM_MODULE=fcitx`、`INPUT_METHOD=fcitx`（IBus 分支不变）。
+   - `system-files/usr/bin/qianyu-browser`：改用 `GTK_IM_MODULE=fcitx`、`QT_IM_MODULE=fcitx`，保留 `MOZ_ENABLE_WAYLAND=1`、`GDK_BACKEND=wayland`。
+   - 新增 `system-files/etc/xdg/fcitx5/config`：`[Behavior] ActiveByDefault=True`，开机即进入中文拼音状态；`scripts/lfs-sync-systemfiles.sh` 同步时去 CRLF 并设置权限。
+   - 系统内 `02-使用教程.md` 第 7 节补充默认中文输入、候选窗选词与 Ctrl+空格 切换说明。
+3. **虚拟机验证**：重建 raw→VDI 启动安装态系统，通过 `qianyu-browser` 打开火狐，地址栏直接输入 `nihao` 即出现粉色候选窗（1. 你好 2. 你 3. ✋ …），空格上屏「你好」；按 Ctrl+空格 可切回英文键盘。全程无需额外配置。
+4. **同步**：重建 raw 镜像并转换为 `vm/qianyu/qianyu-disk-final.vdi`；重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,667,847,168 字节，约 3.42 GiB），SHA256 `38f167cb62345ff19c35dc616a969188777346b2e957a9d966fb77d0af478a1c`；截图 `docs/screenshots/ime-candidates.png`（候选窗）、`docs/screenshots/ime-committed.png`（已上屏「你好」）；推送 Gitee / GitHub。

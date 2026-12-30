@@ -1,0 +1,6 @@
+# qianyu 1.0.0 默认 fcitx5 全局配置（开源中文输入法）
+# 开机进入桌面即启用中文拼音输入（无需先按 Ctrl+空格）；
+# 需要输入英文时按 Ctrl+空格 切换到 keyboard-us，再按一次切回拼音。
+# 界面候选词窗使用 qianyu 莓粉主题（/etc/xdg/fcitx5/conf/classicui.conf）。
+[Behavior]
+ActiveByDefault=True

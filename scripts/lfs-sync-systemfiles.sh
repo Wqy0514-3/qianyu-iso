@@ -13,11 +13,12 @@ for f in "$LFS/usr/bin/qianyu"*; do
 done
 # 桌面配置/主题（去 CRLF；autostart 需可执行）
 for f in "$LFS/etc/xdg/labwc/rc.xml" "$LFS/etc/xdg/labwc/menu.xml" "$LFS/etc/xdg/labwc/autostart" \
+         "$LFS/etc/xdg/fcitx5/config" "$LFS/etc/xdg/fcitx5/profile" "$LFS/etc/xdg/fcitx5/conf/classicui.conf" \
          "$LFS/usr/share/themes/qianyu/openbox-3/themerc"; do
   [ -f "$f" ] && sed -i 's/\r$//' "$f"
 done
 chmod 755 "$LFS/etc/xdg/labwc/autostart" 2>/dev/null || true
-chmod 644 "$LFS/etc/xdg/labwc/rc.xml" "$LFS/etc/xdg/labwc/menu.xml" "$LFS/usr/share/themes/qianyu/openbox-3/themerc" 2>/dev/null || true
+chmod 644 "$LFS/etc/xdg/labwc/rc.xml" "$LFS/etc/xdg/labwc/menu.xml" "$LFS/etc/xdg/fcitx5/config" "$LFS/etc/xdg/fcitx5/profile" "$LFS/etc/xdg/fcitx5/conf/classicui.conf" "$LFS/usr/share/themes/qianyu/openbox-3/themerc" 2>/dev/null || true
 # 规划模块占位（未启用）
 mkmod() { # 名称 描述
   local d="$LFS/etc/qianyu/modules/$1"

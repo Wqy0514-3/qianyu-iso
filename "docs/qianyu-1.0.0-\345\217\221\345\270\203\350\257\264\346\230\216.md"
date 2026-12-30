@@ -14,7 +14,7 @@ qianyu 是面向不会英文的中国用户的现代简约中文桌面 Linux 发
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
 | 最终系统镜像 | `vm/qianyu/qianyu-1.0.0-amd64.iso` | **3,667,847,168 字节（约 3.42 GiB）**，卷标 `QIANYU_1_0`，BIOS + UEFI 混合启动，中文 GRUB 菜单，试用体验 + 硬盘安装二合一 |
-| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`9671e0aca32509453508a8deee7511dbc0f3b2248cf1cde255fbc189fb25ac17` |
+| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`38f167cb62345ff19c35dc616a969188777346b2e957a9d966fb77d0af478a1c` |
 | 调试虚拟机 | `vm/qianyu/qianyu.vbox` | VirtualBox 虚拟机 `qianyu`：4 核 / 4 GB 内存 / 16 GiB 虚拟硬盘（当前 LFS 安装态，硬盘优先启动）+ 虚拟光驱挂载最终 ISO；已调试关机 |
 | 硬盘安装器源码 | `desktop/qianyu-install/` | 纯 Rust + 自研 `qianyu-ui`，中文图形界面 + `--cli` 命令行；同时编译安装到 `/usr/bin/qianyu-install` |
 | 构建脚本 | `scripts/lfs-iso-build.sh`、`scripts/lfs-live-init`、`scripts/lfs-image-build.sh`、`scripts/build-desktop.sh`、`scripts/lfs-s5-inject-firmware.py` 等 | 可重复构建 ISO、initramfs、SquashFS、raw 镜像、Rust 组件与固件注入 |
@@ -33,7 +33,7 @@ qianyu 是面向不会英文的中国用户的现代简约中文桌面 Linux 发
 | 界面类似 Win11 | 现代可爱简约浅色莓粉主题：顶部居中悬浮栏、圆角窗口、自研 Rust 桌面壳与统一窗口组件 |
 | 运行 APK | 内置 Waydroid 离线安卓镜像与 `qianyu-apk`：双击 APK 安装并生成桌面快捷方式，右键支持打开 / 权限管理 / 卸载 |
 | 运行 DEB | 自研 `qianyu-deb` 中文软件包安装器：双击 `.deb` 安装，支持卸载与命令行 |
-| 开源中文输入法 | 默认内置 Fcitx5 + 中文输入方案，可在「系统设置 → 输入法」更换 |
+| 开源中文输入法 | 默认内置 Fcitx5 + 中文拼音，开机即中文状态、候选窗可见；Ctrl+空格 切换中英文，可在「系统设置 → 输入法」更换 |
 | 发行版可修改 | 源码、脚本、system-files 与安装器全部开源，可二次修改重建 |
 | 不强制密码 | 开机自动登录、日常操作免密码；用户可在设置中自行启用密码保护 |
 | 模块化 | 功能按 `/etc/qianyu/modules/<模块>/` 独立组织，含元数据与启停脚本 |

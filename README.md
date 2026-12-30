@@ -11,7 +11,7 @@ qianyu 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面、
 | 内容 | 位置 |
 | --- | --- |
 | 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.42 GiB） |
-| ISO SHA256 | `9671e0aca32509453508a8deee7511dbc0f3b2248cf1cde255fbc189fb25ac17` |
+| ISO SHA256 | `38f167cb62345ff19c35dc616a969188777346b2e957a9d966fb77d0af478a1c` |
 | 发布说明 / 交付文档 | [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)（同 `docs/qianyu-1.0.0-发布说明.md`） |
 | VirtualBox 调试虚拟机 | `vm/qianyu/qianyu.vbox`（虚拟机名 `qianyu`） |
 | 验证截图 | `docs/screenshots/` |
@@ -27,7 +27,7 @@ qianyu 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面、
 - **Windows 应用**：内置 Wine 9.0 与 `qianyu-exe`，双击 `.exe` 安装并创建桌面快捷方式，右键卸载。
 - **安卓应用**：内置 Waydroid 离线镜像与 `qianyu-apk`，双击 `.apk` 安装，桌面右键支持打开 / 权限管理 / 卸载。
 - **DEB 软件包**：自研 `qianyu-deb` 中文安装器，双击 `.deb` 安装并登记卸载信息。
-- **中文输入法**：默认内置开源 Fcitx5 中文输入法，可在设置中更换。
+- **中文输入法**：默认内置开源 Fcitx5 中文拼音输入法，开机即中文拼音状态，候选窗为 qianyu 莓粉主题；按 Ctrl+空格 切换中英文，可在设置中更换。
 - **免密码 / 免登录**：开机自动登录，日常操作不强制密码；需要时由用户在设置中自行开启。
 - **隐私**：不需要账号登录，不向任何外部服务器上报数据。
 - **模块化**：功能按 `/etc/qianyu/modules/` 独立组织，便于维护、启停与二次开发。

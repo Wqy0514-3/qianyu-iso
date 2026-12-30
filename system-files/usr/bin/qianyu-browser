@@ -22,12 +22,13 @@ if [ -z "$BIN" ]; then
   exit 1
 fi
 
-# Wayland 原生 + 中文输入法（fcitx5，可在系统设置更换）
-# GTK_IM_MODULE 不强制为 fcitx：让 Firefox/GTK 走 Wayland text-input-v3 协议交给 fcitx5（waylandim），
-# 候选词窗由 fcitx5 的 input-popup-surface 显示，中英文切换 Ctrl+空格。
+# 中文输入法（fcitx5，可在系统设置更换）
+# Firefox/GTK 使用 fcitx 的 GTK 输入法模块（经会话 D-Bus 连接 fcitx5，候选窗由 fcitx5 自绘），
+# 默认开机即中文拼音状态，Ctrl+空格 切换中英文；Wayland 原生运行（MOZ_ENABLE_WAYLAND=1）。
 export MOZ_ENABLE_WAYLAND=1
 export GDK_BACKEND=wayland
-export GTK_IM_MODULE=wayland
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
 export XMODIFIERS="@im=fcitx"
 export INPUT_METHOD=fcitx
 export LANG=zh_CN.UTF-8
