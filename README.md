@@ -11,7 +11,7 @@ qianyu OS 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面
 | 内容 | 位置 |
 | --- | --- |
 | 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.42 GiB） |
-| ISO SHA256 | `ddc50876a605dc93cbd170349a47d8a49b7a440422f34d777b7e545959364f97` |
+| ISO SHA256 | `a0ac3ab662cbe822c486d0fb5b17185b487fd2e1ef08d4adb785dc0a9fbde949` |
 | 发布说明 / 交付文档 | [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)（同 `docs/qianyu-1.0.0-发布说明.md`） |
 | VirtualBox 调试虚拟机 | `vm/qianyu/qianyu.vbox`（虚拟机名 `qianyu`） |
 | 验证截图 | `docs/screenshots/` |

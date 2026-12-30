@@ -373,3 +373,9 @@ ew_id（应含 buffer_id 共 6 个 u32）
 2. **自研组件**：`qianyu-settings` 关于本系统、侧栏与页脚；`qianyu-desktop` 右下角水印；`qianyu-ui` 标题栏统一显示 `qianyu OS 1.0.0`；各窗口标题统一为 `… — qianyu OS`；`qianyu` 命令行（`version` / `status` / `--json` / 系统自检 / 帮助）输出 `qianyu OS 1.0.0`；`qianyu-install`、`qianyu-help-gui`、`qianyu-terminal` 示例同步更新；全部 Rust 桌面组件重新编译。
 3. **启动与安装**：`scripts/lfs-image-build.sh` GRUB 菜单、`scripts/lfs-iso-build.sh` GRUB 菜单 / `qianyu-version` / RELEASE.txt / product-name、`scripts/lfs-autologin.sh` tty 欢迎横幅统一为 `qianyu OS 1.0.0`；系统内 `01-系统介绍.md`、`02-使用教程.md` 同步。
 4. **验证与同步**：重建 raw 镜像并转换为 `vm/qianyu/qianyu-disk-final.vdi`；重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,667,847,168 字节，约 3.42 GiB），SHA256 `ddc50876a605dc93cbd170349a47d8a49b7a440422f34d777b7e545959364f97`；虚拟机启动确认桌面右下角 `qianyu OS 1.0.0 · 蒙阴乾羽网络科技有限公司`、终端与设置窗口标题 `… — qianyu OS`、标题栏右侧 `qianyu OS 1.0.0`、设置页脚 `qianyu OS 1.0.0 · 系统设置`（截图 `docs/screenshots/brand-desktop.png`、`brand-terminal.png`、`brand-settings.png`）；SquashFS 校验 `etc/os-release`、`etc/motd` 与 GRUB 菜单均为 `qianyu OS 1.0.0`；推送 Gitee / GitHub。
+
+### 阶段 10（2026-12-30 第十四轮）：修复实体机 USB 启动（等待 USB 枚举 + 全设备扫描） ✅
+
+1. **现象与根因**：惠普笔记本从实体 U 盘启动时进入诊断 shell，出现“无法访问 tty”提示（并非内核 panic）。检查 `scripts/lfs-live-init` 发现 `/init` 在内核刚启动时只扫描固定设备 `sda/sdb` 等，未等待实体机 USB 存储枚举完成；且标准输入未重定向到 `/dev/console`，导致诊断 shell 提示无法访问 tty。
+2. **修复内容**：`scripts/lfs-live-init` 开头改为 `exec </dev/console >/dev/console 2>&1`；安装介质查找改为最多等待 30 秒（每秒重试），扫描 `/dev/sr0..3`、`/dev/vd*`、`/dev/sd*`、`/dev/nvme*`、`/dev/mmcblk*`，兼容 U 盘在不同机型上被识别为 `sda`、`sdb`、`sdc` 等情况。
+3. **产物与同步**：重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,667,845,120 字节），SHA256 `a0ac3ab662cbe822c486d0fb5b17185b487fd2e1ef08d4adb785dc0a9fbde949`；重新写入同一安装 U 盘并校验首尾扇区；同步 Gitee / GitHub。

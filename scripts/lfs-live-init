@@ -6,7 +6,7 @@
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 
-exec >/dev/console 2>&1
+exec </dev/console >/dev/console 2>&1
 DEBUG=0
 grep -q 'qianyu.debug=1' /proc/cmdline 2>/dev/null && DEBUG=1
 say() { [ "$DEBUG" = 1 ] && echo "[qianyu-live] $*"; return 0; }
@@ -25,16 +25,30 @@ mount -t sysfs sysfs /sys 2>/dev/null || panic "无法挂载 /sys"
 mount -t tmpfs -o size=80% tmpfs /run 2>/dev/null || panic "无法挂载内存文件系统"
 mkdir -p /run/qianyu-live/upper /run/qianyu-live/work
 
-# 1. 扫描包含 qianyu 根文件系统的 ISO 设备
+# 1. 扫描包含 qianyu 根文件系统的 ISO 设备（实体机 USB 枚举较慢，最多等待 30 秒）
 ISO_DEV=""
-for d in /dev/sr0 /dev/sr1 /dev/sr2 /dev/sr3 /dev/vda /dev/vda1 /dev/sda /dev/sda1 /dev/sdb /dev/sdb1 /dev/nvme0n1 /dev/nvme0n1p1; do
-    [ -b "$d" ] || continue
-    if mount -t iso9660 -o ro "$d" /cdrom 2>/dev/null; then
-        if [ -f /cdrom/qianyu/rootfs.squashfs ]; then
-            ISO_DEV="$d"
-            break
+find_media() {
+    for d in /dev/sr0 /dev/sr1 /dev/sr2 /dev/sr3 /dev/vd* /dev/sd* /dev/nvme* /dev/mmcblk*; do
+        [ -b "$d" ] || continue
+        if mount -t iso9660 -o ro "$d" /cdrom 2>/dev/null; then
+            if [ -f /cdrom/qianyu/rootfs.squashfs ]; then
+                ISO_DEV="$d"
+                return 0
+            fi
+            umount /cdrom 2>/dev/null || true
         fi
-        umount /cdrom 2>/dev/null || true
+    done
+    return 1
+}
+tries=0
+while [ "$tries" -lt 30 ]; do
+    if find_media; then
+        break
+    fi
+    tries=$((tries + 1))
+    if [ "$tries" -lt 30 ]; then
+        say "等待安装介质就绪…（${tries}/30）"
+        sleep 1
     fi
 done
 [ -n "$ISO_DEV" ] || panic "未找到 qianyu 安装光盘（qianyu/rootfs.squashfs）"
