@@ -13,8 +13,8 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
-| 最终系统镜像 | `vm/qianyu/qianyu-1.0.0-amd64.iso` | **3,667,845,120 字节（约 3.42 GiB）**，卷标 `QIANYU_1_0`，BIOS + UEFI 混合启动，中文 GRUB 菜单，试用体验 + 硬盘安装二合一 |
-| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`a0ac3ab662cbe822c486d0fb5b17185b487fd2e1ef08d4adb785dc0a9fbde949` |
+| 最终系统镜像 | `vm/qianyu/qianyu-1.0.0-amd64.iso` | **3,691,917,312 字节（约 3.44 GiB）**，卷标 `QIANYU_1_0`，BIOS + UEFI 混合启动，中文 GRUB 菜单，试用体验 + 硬盘安装二合一 |
+| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`f2550a97c88e9a9af32309228784447d23182c245718feccd325ce613c513042` |
 | 调试虚拟机 | `vm/qianyu/qianyu.vbox` | VirtualBox 虚拟机 `qianyu`：4 核 / 4 GB 内存 / 16 GiB 虚拟硬盘（当前 LFS 安装态，硬盘优先启动）+ 虚拟光驱挂载最终 ISO；已调试关机 |
 | 硬盘安装器源码 | `desktop/qianyu-install/` | 纯 Rust + 自研 `qianyu-ui`，中文图形界面 + `--cli` 命令行；同时编译安装到 `/usr/bin/qianyu-install` |
 | 构建脚本 | `scripts/lfs-iso-build.sh`、`scripts/lfs-live-init`、`scripts/lfs-image-build.sh`、`scripts/build-desktop.sh`、`scripts/lfs-s5-inject-firmware.py` 等 | 可重复构建 ISO、initramfs、SquashFS、raw 镜像、Rust 组件与固件注入 |
@@ -43,6 +43,7 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 | 全中文界面 | 桌面、右键菜单、设置、终端菜单、安装器、系统手册均为中文；仅开源软件声明页保留组件原名 |
 | 默认桌面图标 | 安装后仅 4 个：**回收站、浏览器、文件管理器、终端**；无内置游戏；试用桌面额外显示「安装 qianyu」 |
 | 全量驱动固件 | 内核模块 + 1.4 GiB `linux-firmware`（3631 文件 / 3465 符号链接）：WiFi、蓝牙、USB、笔记本触控板、显卡、声卡、摄像头、打印机等 |
+| 开源显卡驱动 | 内核启用 `amdgpu/radeon/i915/nouveau` + 全量 GPU 固件；Mesa 24.2.4 用户态编入 `radeonsi`（AMD GCN+）、`crocus`（Intel Gen4-7.5）、`nouveau`（NVIDIA）、`swrast/llvmpipe` 与 `svga`；GRUB 预置 `nomodeset` 安全 fallback 启动项 |
 | 免登录、不外发数据 | 无账号登录；系统服务与浏览器关闭遥测，不向外部服务器上报数据 |
 | 版本号 | 保持 `1.0.0`（内核 `6.8.12-qianyu`） |
 
@@ -63,10 +64,11 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 
 ### 3.2 启动菜单
 
-1. **启动 qianyu OS 1.0.0（试用体验，不修改硬盘）**：进入内存叠加层桌面，可完整体验系统；桌面出现「安装 qianyu」图标。
-2. **安装 qianyu OS 1.0.0 到硬盘（自动打开安装器）**：进入试用桌面后自动启动中文安装器。
-3. **启动 qianyu OS 1.0.0（兼容模式，基础显卡）**：`nomodeset` 兼容启动。
-4. **重启电脑 / 关闭电脑**。
+1. **启动 qianyu OS 1.0.0（推荐，AMD/Intel/NVIDIA 开源显卡驱动）**：默认项，加载 Mesa 开源显卡用户态驱动进入内存叠加层桌面，试用不修改硬盘；桌面出现「安装 qianyu」图标。
+2. **启动 qianyu OS 1.0.0（安全模式 fallback：nomodeset）**：显卡驱动异常时使用，关闭内核模式设置并进入中文诊断控制台（不黑屏、不 panic）。
+3. **安装 qianyu OS 1.0.0 到硬盘（推荐，自动打开安装器）**：进入试用桌面后自动启动中文安装器。
+4. **安装 qianyu OS 1.0.0 到硬盘（安全模式 fallback：nomodeset）**：诊断控制台模式下启动安装流程（需要图形界面时请使用第 3 项）。
+5. **重启电脑 / 关闭电脑**。
 
 ### 3.3 安装到硬盘步骤
 
@@ -117,6 +119,9 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 | 安装态硬盘启动 | 重建当前 LFS raw → VDI 挂载到主虚拟机 | ✅ BIOS 启动进入安装态桌面，仅回收站 / 浏览器 / 文件管理器 / 终端 4 个图标 |
 | 固件与驱动 | 上阶段全量固件注入 + 模块核对 | ✅ 1.4 GiB 固件已打入 LFS、raw 与 SquashFS；3631 文件 + 3465 符号链接 |
 | 安装器写盘流程 | 界面、磁盘枚举、确认页与代码路径检查 | ⚠️ 为保护数据，构建环境未自动执行最终“清空并写入磁盘”；请在虚拟机/实体机按向导手动确认验证 |
+| 新 ISO BIOS 默认启动项 | VirtualBox 挂载新 ISO，使用默认推荐项启动并截图 | ✅ 正常进入 Live 桌面（回收站 / 浏览器 / 文件管理器 / 终端 / 安装 qianyu），无黑屏 |
+| GRUB nomodeset fallback | VirtualBox 在 GRUB 选择安全模式项 | ✅ 进入中文诊断控制台 `root@qianyu`，不黑屏、无内核 panic |
+| Mesa 硬件驱动校验 | `strings /usr/lib/libgallium-24.2.4.so` | ✅ 包含 `llvmpipe`、`vmwgfx`、`swrast`、`radeonsi`、`crocus`、`nouveau` |
 
 ---
 
@@ -128,6 +133,8 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 4. **GRUB 自带底部帮助文字**：GRUB 内置英文按键提示属于引导程序自带界面，启动菜单条目已全部中文化。
 5. **安卓多窗口标题栏**：Waydroid 应用使用安卓自带深色标题栏，与桌面浅色风格略有差异。
 6. **仓库历史目录**：仓库中 `overlay/` 与早期 `scripts/build-in-wsl.sh` 为上一代定制方案归档；当前 1.0.0 源码构建以 `desktop/`、`scripts/lfs-*.sh`、`system-files/` 为准。
+7. **Intel 新核显硬件加速边界**：当前构建环境没有 Clang CLC 工具链，Mesa 24.2.4 未编入 Intel `iris` 驱动；Intel Gen4-7.5 由 `crocus` 加速，第 8 代及更新 Intel 核显由内核 `i915` 负责显示并可回退到 `llvmpipe`/`simpledrm` 软件渲染（可正常进桌面，3D 性能有限）。AMD GCN+ 的 `radeonsi` 与 NVIDIA 的 `nouveau` 已编入。
+8. **nomodeset 安全模式定位**：`nomodeset` 会关闭内核 KMS 设备，Wayland 合成器无法获得 DRM 设备，因此该 fallback 项用于排障和进入中文诊断控制台，不用于日常图形桌面；正常使用请选择默认推荐项。
 
 ---
 
@@ -144,6 +151,12 @@ SKIP_SQUASH=1 bash scripts/lfs-iso-build.sh
 
 # 3. 重建已安装态 raw 镜像（可选）
 bash scripts/lfs-image-build.sh
+
+# 4. 重建 LLVM 19.1.7（补齐 X86 / AMDGPU / NVPTX 后端，供 AMD/NVIDIA Mesa 驱动使用）
+bash scripts/lfs-s4-chroot-run.sh lfs-s11-llvm-inner.sh s11-llvm
+
+# 5. 重建 Mesa 24.2.4 开源显卡驱动（radeonsi / crocus / nouveau / swrast / svga）
+bash scripts/lfs-s4-chroot-run.sh lfs-s11-gpu-mesa-inner.sh s11-gpu
 ```
 
 ---

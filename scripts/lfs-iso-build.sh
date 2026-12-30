@@ -46,7 +46,7 @@ cp -f "$L/boot/vmlinuz-$KVER" "$TREE/boot/vmlinuz-$KVER"
 cp -f /usr/share/grub/unicode.pf2 "$TREE/boot/grub/fonts/unicode.pf2"
 cat > "$TREE/boot/grub/grub.cfg" <<'EOF'
 set default=0
-set timeout=8
+set timeout=10
 insmod all_video
 insmod gfxterm
 insmod part_gpt
@@ -62,16 +62,20 @@ set color_highlight=black/light-gray
 set menu_color_normal=white/black
 set menu_color_highlight=black/light-gray
 
-menuentry "启动 qianyu OS 1.0.0（试用体验，不修改硬盘）" {
+menuentry "启动 qianyu OS 1.0.0（推荐，AMD/Intel/NVIDIA 开源显卡驱动）" {
     linux /boot/vmlinuz-6.8.12-qianyu quiet loglevel=3
     initrd /boot/initrd.img-6.8.12-qianyu
 }
-menuentry "安装 qianyu OS 1.0.0 到硬盘（自动打开安装器）" {
+menuentry "启动 qianyu OS 1.0.0（安全模式 fallback：nomodeset）" {
+    linux /boot/vmlinuz-6.8.12-qianyu loglevel=3 nomodeset
+    initrd /boot/initrd.img-6.8.12-qianyu
+}
+menuentry "安装 qianyu OS 1.0.0 到硬盘（推荐，自动打开安装器）" {
     linux /boot/vmlinuz-6.8.12-qianyu quiet loglevel=3 qianyu.install=1
     initrd /boot/initrd.img-6.8.12-qianyu
 }
-menuentry "启动 qianyu OS 1.0.0（兼容模式，基础显卡）" {
-    linux /boot/vmlinuz-6.8.12-qianyu loglevel=3 nomodeset
+menuentry "安装 qianyu OS 1.0.0 到硬盘（安全模式 fallback：nomodeset）" {
+    linux /boot/vmlinuz-6.8.12-qianyu loglevel=3 nomodeset qianyu.install=1
     initrd /boot/initrd.img-6.8.12-qianyu
 }
 menuentry "重启电脑" {

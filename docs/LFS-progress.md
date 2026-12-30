@@ -379,3 +379,12 @@ ew_id（应含 buffer_id 共 6 个 u32）
 1. **现象与根因**：惠普笔记本从实体 U 盘启动时进入诊断 shell，出现“无法访问 tty”提示（并非内核 panic）。检查 `scripts/lfs-live-init` 发现 `/init` 在内核刚启动时只扫描固定设备 `sda/sdb` 等，未等待实体机 USB 存储枚举完成；且标准输入未重定向到 `/dev/console`，导致诊断 shell 提示无法访问 tty。
 2. **修复内容**：`scripts/lfs-live-init` 开头改为 `exec </dev/console >/dev/console 2>&1`；安装介质查找改为最多等待 30 秒（每秒重试），扫描 `/dev/sr0..3`、`/dev/vd*`、`/dev/sd*`、`/dev/nvme*`、`/dev/mmcblk*`，兼容 U 盘在不同机型上被识别为 `sda`、`sdb`、`sdc` 等情况。
 3. **产物与同步**：重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,667,845,120 字节），SHA256 `a0ac3ab662cbe822c486d0fb5b17185b487fd2e1ef08d4adb785dc0a9fbde949`；重新写入同一安装 U 盘并校验首尾扇区；同步 Gitee / GitHub。
+
+### 阶段 11（2026-12-30 第十五轮）：集成 AMD / Intel / NVIDIA 开源显卡驱动与 nomodeset 安全 fallback ✅
+
+1. **内核与固件核查**：内核 `6.8.12-qianyu` 已启用 `CONFIG_DRM_AMDGPU=m`、`CONFIG_DRM_RADEON=m`、`CONFIG_DRM_I915=m`、`CONFIG_DRM_NOUVEAU=m`、`CONFIG_DRM_SIMPLEDRM=y` 等；`linux-firmware` 中 amdgpu / i915 / xe / nvidia / radeon 固件已全量在内核模块树中。
+2. **LLVM 多后端重建**：原 LLVM 19.1.7 仅编译了 X86 后端，无法满足 AMD `radeonsi`（AMDGPU）与 NVIDIA `nouveau` 的编译/运行依赖；使用 `scripts/lfs-s11-llvm-inner.sh` 重建为 `X86;AMDGPU;NVPTX` 三后端并安装 `libLLVM` 19.1.7。
+3. **Mesa 用户态重建**：由原仅 `llvmpipe/softpipe/svga` 改为 Mesa 24.2.4 + `scripts/lfs-s11-gpu-mesa-inner.sh`，启用 Gallium 驱动 `swrast,svga,radeonsi,crocus,nouveau`（硬件加速覆盖 AMD GCN+、Intel Gen4-7.5、NVIDIA nouveau，其余回退软件 `llvmpipe`）；清理旧 `libgallium-25.2.6.so` 与 `gbm/dri_gbm.so`，`ldd libEGL.so.1.0.0` 确认链接 `libgallium-24.2.4.so`。
+4. **GRUB 默认菜单调整**：`scripts/lfs-iso-build.sh` 默认项改为「启动 qianyu OS 1.0.0（推荐，AMD/Intel/NVIDIA 开源显卡驱动）」，并预置「启动…（安全模式 fallback：nomodeset）」与对应的安装菜单项，`timeout=10`。
+5. **边界说明**：当前构建环境缺少 Clang CLC 工具链，Mesa 未编入 Intel `iris`；Intel Gen8+ 核显仍由内核 `i915` 驱动显示并可回退 `llvmpipe/simpledrm` 软件渲染。`nomodeset` 会关闭 KMS，Wayland 合成器无 DRM 设备，因此 fallback 项进入中文诊断控制台（不黑屏、无 panic），日常图形桌面使用默认推荐项。
+6. **验证与产物**：重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,691,917,312 字节，约 3.44 GiB），SHA256 `f2550a97c88e9a9af32309228784447d23182c245718feccd325ce613c513042`；VirtualBox 以默认推荐项启动进入 Live 桌面（截图 `vm/shots/gpu-iso-boot.png`），选择 nomodeset fallback 进入中文诊断控制台（截图 `vm/shots/gpu-iso-nomodeset.png`）；同步 Gitee / GitHub。

@@ -10,8 +10,8 @@ qianyu OS 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面
 
 | 内容 | 位置 |
 | --- | --- |
-| 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.42 GiB） |
-| ISO SHA256 | `a0ac3ab662cbe822c486d0fb5b17185b487fd2e1ef08d4adb785dc0a9fbde949` |
+| 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.44 GiB / 3,691,917,312 字节） |
+| ISO SHA256 | `f2550a97c88e9a9af32309228784447d23182c245718feccd325ce613c513042` |
 | 发布说明 / 交付文档 | [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)（同 `docs/qianyu-1.0.0-发布说明.md`） |
 | VirtualBox 调试虚拟机 | `vm/qianyu/qianyu.vbox`（虚拟机名 `qianyu`） |
 | 验证截图 | `docs/screenshots/` |
@@ -33,6 +33,7 @@ qianyu OS 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面
 - **模块化**：功能按 `/etc/qianyu/modules/` 独立组织，便于维护、启停与二次开发。
 - **环境变量**：支持 `/etc/environment`、`/etc/qianyu/env.d/*.sh`、`~/.qianyu/env.sh` 与 `qianyu env` 命令。
 - **全量驱动固件**：内核模块 + 1.4 GiB `linux-firmware`，覆盖 WiFi、蓝牙、USB、触控板、显卡、声卡、摄像头、打印机等。
+- **开源显卡驱动**：内核已启用 amdgpu / radeon / i915 / nouveau，Mesa 24.2.4 用户态已编入 radeonsi（AMD GCN+）、crocus（Intel Gen4-7.5）、nouveau（NVIDIA）及 swrast/llvmpipe、svga 驱动；GRUB 预置 `nomodeset` 安全 fallback 启动项。
 - **Agent 可读文档**：`/usr/share/qianyu/docs/` 下提供系统介绍、使用教程与 Agent 开发指南。
 - **安装器**：Rust 编写的中文图形安装器 `qianyu-install`，自动创建 GPT 三分区（BIOS 启动分区 + 64 MiB EFI 分区 + ext4 根分区），支持 BIOS / UEFI 双启动。
 
