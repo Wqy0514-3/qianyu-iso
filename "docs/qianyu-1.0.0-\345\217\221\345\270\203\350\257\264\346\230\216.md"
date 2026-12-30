@@ -13,8 +13,10 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
-| 最终系统镜像 | `vm/qianyu/qianyu-1.0.0-amd64.iso` | **3,691,917,312 字节（约 3.44 GiB）**，卷标 `QIANYU_1_0`，BIOS + UEFI 混合启动，中文 GRUB 菜单，试用体验 + 硬盘安装二合一 |
-| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`f2550a97c88e9a9af32309228784447d23182c245718feccd325ce613c513042` |
+| 最终系统镜像 | `vm/qianyu/qianyu-1.0.0-amd64.iso` | **3,691,972,608 字节（约 3.44 GiB）**，卷标 `QIANYU_1_0`，BIOS + UEFI 混合启动，中文 GRUB 菜单，试用体验 + 硬盘安装二合一 |
+| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`260538554d7ee3fba54b16caf28a4cc8f7cb09735c89aa31bf5657daa2621ed7` |
+| 微PE维护镜像 | `vm/pe/WePE_64_V2.3.iso` | 官方微PE工具箱 64 位 V2.3 生成的可启动 ISO，227,559,424 字节，SHA256 `1D96B132173489AADD6680531A0963E501907AB0C85CF2EFBCFD89BBBA57006F` |
+| 双启动 U 盘 | Ventoy 1.1.19（U 盘 `Disk 1`，GPT + exFAT） | 已写入 `qianyu-1.0.0-amd64.iso`、`WePE_64_V2.3.iso` 与 `/ventoy/ventoy.json` 中文菜单别名；Ventoy BIOS/UEFI 菜单可直接选择 PE 或 qianyu |
 | 调试虚拟机 | `vm/qianyu/qianyu.vbox` | VirtualBox 虚拟机 `qianyu`：4 核 / 4 GB 内存 / 16 GiB 虚拟硬盘（当前 LFS 安装态，硬盘优先启动）+ 虚拟光驱挂载最终 ISO；已调试关机 |
 | 硬盘安装器源码 | `desktop/qianyu-install/` | 纯 Rust + 自研 `qianyu-ui`，中文图形界面 + `--cli` 命令行；同时编译安装到 `/usr/bin/qianyu-install` |
 | 构建脚本 | `scripts/lfs-iso-build.sh`、`scripts/lfs-live-init`、`scripts/lfs-image-build.sh`、`scripts/build-desktop.sh`、`scripts/lfs-s5-inject-firmware.py` 等 | 可重复构建 ISO、initramfs、SquashFS、raw 镜像、Rust 组件与固件注入 |
@@ -95,6 +97,22 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 # 或在开机时按 F12 选择从光驱启动，体验最终 ISO 与安装器
 ```
 
+### 3.5 PE + qianyu 双启动 U 盘（Ventoy）
+
+U 盘已使用 **Ventoy 1.1.19**（GPT + exFAT）制作成双启动盘，数据区根目录存放：
+- `qianyu-1.0.0-amd64.iso`（qianyu OS 1.0.0 Live / 安装镜像）
+- `WePE_64_V2.3.iso`（官方微PE工具箱 64 位 V2.3 维护 PE）
+- `ventoy/ventoy.json`（中文菜单别名）
+
+使用方法：
+1. U 盘插入电脑，开机按品牌快捷键选择从 U 盘启动（UEFI 或 Legacy 均可；如电脑开启 Secure Boot，可先在 BIOS 临时关闭，或按 Ventoy 提示完成 MOK 密钥登记）。
+2. 在 Ventoy 中文菜单中用方向键选择：
+   - **qianyu OS 1.0.0（安装 / 试用）**：按回车后选择 **Boot in normal mode**，进入 qianyu 试用桌面；双击桌面「安装 qianyu」可安装到硬盘。
+   - **微PE工具箱 64位 V2.3（电脑维护 PE）**：按回车后选择 **Boot in normal mode**，进入微PE桌面进行分区、备份还原、系统维护等操作。
+3. 注意：qianyu 条目请选择 `Boot in normal mode`，不要选 `Boot in grub2 mode`（该模式不会把 ISO 介质暴露给 qianyu 的 initramfs）。
+
+Ventoy 兼容修复说明：`scripts/lfs-live-init` 先挂载 `/dev` 再打开 `/dev/console`，避免链式引导下 PID1 重定向失败触发内核 panic；initramfs 内置 `exfat.ko`，在 Ventoy normal 模式下若没有 `/dev/sr0`，会自动挂载 U 盘 exFAT 分区并 loop 挂载其中的 qianyu ISO。
+
 ---
 
 ## 四、本次最终阶段新增与修复
@@ -105,6 +123,8 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 - **桌面增强**：新增「安装」专属图标（橙粉渐变向下箭头）与专属右键菜单（打开 / 属性 / 刷新桌面，不出现「卸载」）。
 - **SquashFS 压缩修正**：内核仅启用 `CONFIG_SQUASHFS_ZLIB`，改用 gzip 压缩解决试用模式挂载失败。
 - **系统文档更新**：系统内使用教程新增“从安装光盘安装到硬盘”；Agent 指南新增镜像结构、启动链路、安装器流程与重建命令。
+- **Ventoy 启动兼容修复**：`scripts/lfs-live-init` 改为先挂载 devtmpfs 再打开 `/dev/console`，修复通过 Ventoy normal mode 启动时内核 panic；initramfs 增加 `exfat.ko` 与回退逻辑，可从 U 盘 exFAT 分区查找并 loop 挂载 qianyu ISO。
+- **PE + qianyu 双启动 U 盘**：使用 Ventoy 1.1.19 将官方微PE工具箱 64 位 V2.3 ISO 与 qianyu ISO 写入同一 U 盘，中文菜单可直接选择进入微PE或 qianyu OS。
 - **开源仓库同步**：源码、脚本、系统文件、发布说明与截图同步至 Gitee 与 GitHub。
 
 ---
@@ -122,6 +142,8 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 | 新 ISO BIOS 默认启动项 | VirtualBox 挂载新 ISO，使用默认推荐项启动并截图 | ✅ 正常进入 Live 桌面（回收站 / 浏览器 / 文件管理器 / 终端 / 安装 qianyu），无黑屏 |
 | GRUB nomodeset fallback | VirtualBox 在 GRUB 选择安全模式项 | ✅ 进入中文诊断控制台 `root@qianyu`，不黑屏、无内核 panic |
 | Mesa 硬件驱动校验 | `strings /usr/lib/libgallium-24.2.4.so` | ✅ 包含 `llvmpipe`、`vmwgfx`、`swrast`、`radeonsi`、`crocus`、`nouveau` |
+| Ventoy 双启动盘（qianyu） | VirtualBox 临时测试 VM 挂载 U 盘 raw VMDK（VMSVGA + 3D，BIOS）→ Ventoy 菜单选择「qianyu OS 1.0.0（安装 / 试用）」→ `Boot in normal mode` | ✅ 进入 qianyu OS 1.0.0 试用桌面（回收站 / 浏览器 / 文件管理器 / 终端 / 安装 qianyu），无内核 panic |
+| Ventoy 双启动盘（微PE） | 同一 U 盘 Ventoy 菜单选择「微PE工具箱 64位 V2.3（电脑维护 PE）」→ `Boot in normal mode` | ✅ 进入微PE桌面（此电脑 / 微PE小助手 / DiskGenius / CGI 备份还原等图标正常显示） |
 
 ---
 
@@ -135,6 +157,7 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 6. **仓库历史目录**：仓库中 `overlay/` 与早期 `scripts/build-in-wsl.sh` 为上一代定制方案归档；当前 1.0.0 源码构建以 `desktop/`、`scripts/lfs-*.sh`、`system-files/` 为准。
 7. **Intel 新核显硬件加速边界**：当前构建环境没有 Clang CLC 工具链，Mesa 24.2.4 未编入 Intel `iris` 驱动；Intel Gen4-7.5 由 `crocus` 加速，第 8 代及更新 Intel 核显由内核 `i915` 负责显示并可回退到 `llvmpipe`/`simpledrm` 软件渲染（可正常进桌面，3D 性能有限）。AMD GCN+ 的 `radeonsi` 与 NVIDIA 的 `nouveau` 已编入。
 8. **nomodeset 安全模式定位**：`nomodeset` 会关闭内核 KMS 设备，Wayland 合成器无法获得 DRM 设备，因此该 fallback 项用于排障和进入中文诊断控制台，不用于日常图形桌面；正常使用请选择默认推荐项。
+9. **Ventoy 启动模式**：U 盘上的 qianyu ISO 请选择 `Boot in normal mode`；`grub2 mode` 不向 initramfs 暴露 ISO 介质，会进入诊断 shell。VirtualBox 下用 raw VMDK 测试 UEFI 时曾停在 VirtualBox logo，不能据此判定实体机 UEFI 失败（Ventoy 已按 GPT 安装并支持 UEFI/Secure Boot），请以实体机启动结果为准。
 
 ---
 

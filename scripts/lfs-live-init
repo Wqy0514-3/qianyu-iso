@@ -6,7 +6,12 @@
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 
-exec </dev/console >/dev/console 2>&1
+# 先挂载 devtmpfs，再打开控制台（Ventoy 等链式引导下 /dev 可能尚未挂载，
+# 若先 exec /dev/console 失败会导致 PID1 直接退出、内核 panic）
+mkdir -p /dev
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+[ -e /dev/console ] || mknod /dev/console c 5 1 2>/dev/null || true
+exec </dev/console >/dev/console 2>&1 || true
 DEBUG=0
 grep -q 'qianyu.debug=1' /proc/cmdline 2>/dev/null && DEBUG=1
 say() { [ "$DEBUG" = 1 ] && echo "[qianyu-live] $*"; return 0; }
@@ -16,7 +21,6 @@ panic() {
     exec /bin/sh
 }
 
-mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
 mkdir -p /dev /proc /sys /run /cdrom /lower /newroot /tmp
 mount -t proc proc /proc 2>/dev/null || panic "无法挂载 /proc"
 mount -t sysfs sysfs /sys 2>/dev/null || panic "无法挂载 /sys"
@@ -27,6 +31,16 @@ mkdir -p /run/qianyu-live/upper /run/qianyu-live/work
 
 # 1. 扫描包含 qianyu 根文件系统的 ISO 设备（实体机 USB 枚举较慢，最多等待 30 秒）
 ISO_DEV=""
+ISO_LOOP=""
+ROOT_LOOP=/dev/loop0
+mkdir -p /usb
+for l in /dev/loop0 /dev/loop1; do
+    case "$l" in
+        /dev/loop0) maj=7; min=0 ;;
+        /dev/loop1) maj=7; min=1 ;;
+    esac
+    [ -e "$l" ] || mknod "$l" b "$maj" "$min" 2>/dev/null || true
+done
 find_media() {
     for d in /dev/sr0 /dev/sr1 /dev/sr2 /dev/sr3 /dev/vd* /dev/sd* /dev/nvme* /dev/mmcblk*; do
         [ -b "$d" ] || continue
@@ -40,9 +54,35 @@ find_media() {
     done
     return 1
 }
+# Ventoy 正常模式（链式启动）下 ISO 作为文件放在 U 盘的 exFAT 分区里，
+# 不会出现 /dev/sr0 或 /dev/mapper/ventoy；直接挂载 U 盘分区并 loop 挂载 ISO 作为回退。
+find_ventoy_media() {
+    if [ -f /lib/modules/exfat.ko ]; then
+        /bin/busybox insmod /lib/modules/exfat.ko 2>/dev/null || true
+    fi
+    for d in /dev/sda1 /dev/sdb1 /dev/sdc1 /dev/sdd1 /dev/vda1 /dev/vdb1; do
+        [ -b "$d" ] || continue
+        mount -t exfat -o ro "$d" /usb 2>/dev/null || continue
+        for iso in /usb/qianyu-1.0.0-amd64.iso /usb/ISOS/qianyu-1.0.0-amd64.iso /usb/qianyu-iso/qianyu-1.0.0-amd64.iso; do
+            [ -f "$iso" ] || continue
+            if losetup /dev/loop0 "$iso" 2>/dev/null; then
+                if mount -t iso9660 -o ro /dev/loop0 /cdrom 2>/dev/null && [ -f /cdrom/qianyu/rootfs.squashfs ]; then
+                    ISO_DEV="$iso"
+                    ISO_LOOP=/dev/loop0
+                    ROOT_LOOP=/dev/loop1
+                    return 0
+                fi
+                umount /cdrom 2>/dev/null || true
+                losetup -d /dev/loop0 2>/dev/null || true
+            fi
+        done
+        umount /usb 2>/dev/null || true
+    done
+    return 1
+}
 tries=0
 while [ "$tries" -lt 30 ]; do
-    if find_media; then
+    if find_media || find_ventoy_media; then
         break
     fi
     tries=$((tries + 1))
@@ -55,12 +95,11 @@ done
 say "已找到系统镜像：$ISO_DEV"
 
 # 2. 挂载只读根文件系统（SquashFS）
-[ -e /dev/loop0 ] || mknod /dev/loop0 b 7 0 2>/dev/null || true
-if ! losetup /dev/loop0 /cdrom/qianyu/rootfs.squashfs 2>/dev/null; then
+if ! losetup "$ROOT_LOOP" /cdrom/qianyu/rootfs.squashfs 2>/dev/null; then
     dmesg | tail -n 12
     panic "losetup 失败"
 fi
-if ! mount -t squashfs -o ro /dev/loop0 /lower; then
+if ! mount -t squashfs -o ro "$ROOT_LOOP" /lower; then
     dmesg | tail -n 20
     grep -i squash /proc/filesystems || true
     panic "挂载 SquashFS 失败"

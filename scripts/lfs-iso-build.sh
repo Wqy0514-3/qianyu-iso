@@ -100,6 +100,11 @@ ldd /usr/bin/busybox | awk '{for(i=1;i<=NF;i++) if ($i ~ /^\//) print $i}' | whi
     mkdir -p "$INITRD$(dirname "$lib")"
     cp -nL "$lib" "$INITRD$lib"
 done
+# 加入 exFAT 模块：Ventoy 启动盘上的 ISO 存放在 exFAT 数据分区，Live 启动失败时需要从该分区回退查找 ISO
+mkdir -p "$INITRD/lib/modules"
+if [ -f "$L/lib/modules/$KVER/kernel/fs/exfat/exfat.ko" ]; then
+    cp -fL "$L/lib/modules/$KVER/kernel/fs/exfat/exfat.ko" "$INITRD/lib/modules/exfat.ko"
+fi
 install -m 755 "$ROOT/scripts/lfs-live-init" "$INITRD/init"
 (cd "$INITRD" && find . -print0 | cpio --null -o --format=newc 2>/dev/null | gzip -9 > "$W/initrd.img")
 cp -f "$W/initrd.img" "$TREE/boot/initrd.img-$KVER"

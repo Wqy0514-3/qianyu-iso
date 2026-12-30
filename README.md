@@ -10,8 +10,10 @@ qianyu OS 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面
 
 | 内容 | 位置 |
 | --- | --- |
-| 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.44 GiB / 3,691,917,312 字节） |
-| ISO SHA256 | `f2550a97c88e9a9af32309228784447d23182c245718feccd325ce613c513042` |
+| 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.44 GiB / 3,691,972,608 字节） |
+| ISO SHA256 | `260538554d7ee3fba54b16caf28a4cc8f7cb09735c89aa31bf5657daa2621ed7` |
+| 微PE维护镜像 | `vm/pe/WePE_64_V2.3.iso`（官方微PE工具箱 64 位 V2.3，227,559,424 字节，SHA256 `1D96B132173489AADD6680531A0963E501907AB0C85CF2EFBCFD89BBBA57006F`） |
+| PE + qianyu 双启动 U 盘 | Ventoy 1.1.19（GPT + exFAT），已写入 `qianyu-1.0.0-amd64.iso` 和 `WePE_64_V2.3.iso`，中文 Ventoy 菜单可选 PE 或 qianyu |
 | 发布说明 / 交付文档 | [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)（同 `docs/qianyu-1.0.0-发布说明.md`） |
 | VirtualBox 调试虚拟机 | `vm/qianyu/qianyu.vbox`（虚拟机名 `qianyu`） |
 | 验证截图 | `docs/screenshots/` |
@@ -73,6 +75,13 @@ bash scripts/lfs-image-build.sh
 2. 在中文 GRUB 菜单选择「启动 qianyu OS 1.0.0（试用体验，不修改硬盘）」或「安装 qianyu OS 1.0.0 到硬盘（自动打开安装器）」。
 3. 在安装器中选择目标磁盘 → 下一步 → 确认清空并安装 → 完成后重启电脑。
 4. 详细教程见系统内 `/usr/share/qianyu/docs/02-使用教程.md` 与 [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)。
+
+### PE + qianyu 双启动 U 盘（Ventoy）
+
+1. U 盘插入电脑，开机选择从 U 盘启动（BIOS/UEFI 均可；如开启 Secure Boot 可临时关闭或按提示登记 MOK）。
+2. Ventoy 中文菜单选择 **qianyu OS 1.0.0（安装 / 试用）** → 二级菜单选择 **Boot in normal mode** → 进入试用桌面，双击「安装 qianyu」安装到硬盘。
+3. 需要维护 Windows 时，选择 **微PE工具箱 64位 V2.3（电脑维护 PE）** → **Boot in normal mode** → 进入微PE桌面。
+4. 注意：qianyu 条目不要选 `Boot in grub2 mode`；详细说明见发布说明 3.5 节。
 
 ## 开源仓库
 

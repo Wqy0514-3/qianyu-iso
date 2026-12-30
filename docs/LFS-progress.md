@@ -388,3 +388,13 @@ ew_id（应含 buffer_id 共 6 个 u32）
 4. **GRUB 默认菜单调整**：`scripts/lfs-iso-build.sh` 默认项改为「启动 qianyu OS 1.0.0（推荐，AMD/Intel/NVIDIA 开源显卡驱动）」，并预置「启动…（安全模式 fallback：nomodeset）」与对应的安装菜单项，`timeout=10`。
 5. **边界说明**：当前构建环境缺少 Clang CLC 工具链，Mesa 未编入 Intel `iris`；Intel Gen8+ 核显仍由内核 `i915` 驱动显示并可回退 `llvmpipe/simpledrm` 软件渲染。`nomodeset` 会关闭 KMS，Wayland 合成器无 DRM 设备，因此 fallback 项进入中文诊断控制台（不黑屏、无 panic），日常图形桌面使用默认推荐项。
 6. **验证与产物**：重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,691,917,312 字节，约 3.44 GiB），SHA256 `f2550a97c88e9a9af32309228784447d23182c245718feccd325ce613c513042`；VirtualBox 以默认推荐项启动进入 Live 桌面（截图 `vm/shots/gpu-iso-boot.png`），选择 nomodeset fallback 进入中文诊断控制台（截图 `vm/shots/gpu-iso-nomodeset.png`）；同步 Gitee / GitHub。
+### 阶段 12（2026-12-30 第十六轮）：制作 PE + qianyu OS 双启动 U 盘（Ventoy）并修复 Ventoy 启动 ✅
+
+1. **双启动盘**：使用 Ventoy 1.1.19（GPT + exFAT）安装到 U 盘（Disk 1，已获用户授权清空）；使用官方微PE工具箱 64 位 V2.3 生成 `WePE_64_V2.3.iso`（227,559,424 字节，SHA256 `1D96B132173489AADD6680531A0963E501907AB0C85CF2EFBCFD89BBBA57006F`）；U 盘数据区根目录写入 `qianyu-1.0.0-amd64.iso`、`WePE_64_V2.3.iso`，并配置 `/ventoy/ventoy.json` 中文菜单别名「qianyu OS 1.0.0（安装 / 试用）」「微PE工具箱 64位 V2.3（电脑维护 PE）」；旧的 WIM / wimboot 插件已从 U 盘移除。
+2. **Ventoy 启动问题定位与修复**：
+   - 旧 initramfs 在挂载 devtmpfs 前执行 `exec </dev/console`，而 Ventoy 链式引导会先删除 `/dev`，导致 `/dev/console` 不存在、PID1 退出并触发 `Attempted to kill init` 内核 panic；已将 `scripts/lfs-live-init` 改为先挂载 devtmpfs、创建 `/dev/console` 后再重定向控制台。
+   - Ventoy normal mode 下 ISO 作为文件存放在 U 盘 exFAT 分区，没有 `/dev/sr0` 或 `/dev/mapper/ventoy`；在 initramfs 中内置 `exfat.ko`，`lfs-live-init` 增加回退流程：挂载 U 盘 exFAT 分区 → `losetup /dev/loop0` 挂载 ISO → 再以 `/dev/loop1` 挂载 `qianyu/rootfs.squashfs`。
+3. **重建与验证**：重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,691,972,608 字节，约 3.44 GiB），SHA256 `260538554d7ee3fba54b16caf28a4cc8f7cb09735c89aa31bf5657daa2621ed7`；重新写入 U 盘并校验 SHA256。VirtualBox 临时测试 VM（raw VMDK 挂载 U 盘，VMSVGA + 3D，BIOS）实测：
+   - Ventoy 中文菜单 →「qianyu OS 1.0.0（安装 / 试用）」→ `Boot in normal mode` → 正常进入 qianyu Live 桌面（回收站 / 浏览器 / 文件管理器 / 终端 / 安装 qianyu）；
+   - Ventoy 中文菜单 →「微PE工具箱 64位 V2.3（电脑维护 PE）」→ `Boot in normal mode` → 正常进入微PE桌面（此电脑 / 微PE小助手 / DiskGenius / CGI 备份还原等）。
+4. **文档与同步**：更新 `README.md`、`docs/qianyu-1.0.0-发布说明.md`、`docs/LFS-progress.md` 与仓库对应文件，同步至 Gitee / GitHub。
