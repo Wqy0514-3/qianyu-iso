@@ -49,12 +49,12 @@
 - 验收：`$LFS` 约 3.1 GB、`/usr/bin` 685 个程序；`systemd 256 (256.4)`、`gcc 14.2.0`、`python3.12`、`openssl`、`grub-mkimage`、`kmod`、`vim` 就位
 
 ## 阶段 4 收尾：第 9 章 systemd 基础配置 + 第 10 章内核 + 首次可启动镜像（已完成 ✅ 18:00–19:05）
-- `scripts/lfs-s4-ch9-inner.sh`（17:57 执行 ✅）：默认 DHCP 网络（`/etc/systemd/network/10-qianyu-dhcp.network`，启用 networkd/resolved；关闭 timesyncd 不对外发数据）、hostname `qianyu`、`/etc/hosts`、`Asia/Shanghai` + UTC 硬件时钟、`zh_CN.UTF-8` 默认中文、`/etc/profile`（加载 `/etc/qianyu/env.d/*.sh` 与 `~/.qianyu/env.sh` 环境变量）、inputrc、shells、tmpfiles.d、coredump MaxUse=5G、USB 模块顺序；`/etc/os-release`、`/etc/lsb-release`、`/etc/issue`、`/etc/motd`、`/etc/qianyu-release` 全部写入 qianyu 1.0.0 + 蒙阴乾羽网络科技有限公司（不出现 Ubuntu/LFS）
+- `scripts/lfs-s4-ch9-inner.sh`（17:57 执行 ✅）：默认 DHCP 网络（`/etc/systemd/network/10-qianyu-dhcp.network`，启用 networkd/resolved；关闭 timesyncd 不对外发数据）、hostname `qianyu`、`/etc/hosts`、`Asia/Shanghai` + UTC 硬件时钟、`zh_CN.UTF-8` 默认中文、`/etc/profile`（加载 `/etc/qianyu/env.d/*.sh` 与 `~/.qianyu/env.sh` 环境变量）、inputrc、shells、tmpfiles.d、coredump MaxUse=5G、USB 模块顺序；`/etc/os-release`、`/etc/lsb-release`、`/etc/issue`、`/etc/motd`、`/etc/qianyu-release` 全部写入 qianyu OS 1.0.0 + 蒙阴乾羽网络科技有限公司（不出现 Ubuntu/LFS）
 - `scripts/lfs-s4-k10-inner.sh`（18:00–18:22 ✅）：内核 **6.8.12-qianyu**（`CONFIG_LOCALVERSION="-qianyu"`），x86_64 defconfig 为底 + 我们追加：ext4/vfat/iso9660/squashfs/overlay/erofs/fuse 内置，AHCI/NVMe/VirtIO 块设备内置，virtio-gpu/bochs/vboxvideo/i915/amdgpu/nouveau，virtio-net/e1000/r8169，WiFi（iwlwifi/rtw88/rtw89/mt76/ath/rtl8xxxu/brcmfmac/mwifiex），蓝牙（btusb/hciuart），触摸板（hid-multitouch/i2c-hid），USB（xHCI/EHCI/存储/打印机/摄像头/声卡/串口），声卡（HDA 全套+USB），打印（USB_PRINTER、PARPORT+PRINTER），cgroups/namespaces/seccomp/PSI 与 **Android Binder（binder,hwbinder,vndbinder）+ binderfs**（Waydroid 用）。产出 `/boot/vmlinuz-6.8.12-qianyu`（10.6 MB）、`/boot/config-6.8.12-qianyu`、`/boot/System.map-6.8.12-qianyu`、`/usr/lib/modules/6.8.12-qianyu`（89 MB，depmod 完成）
 - `scripts/lfs-s4-k10b-inner.sh`（18:30–18:54 ✅）：关闭 `X86_VERBOSE_BOOTUP/EARLY_PRINTK` 重编，开机不再刷内核解压日志，只显示 qianyu
 - `scripts/lfs-autologin.sh`：root 无密码（shadow 留空）、`getty@tty1` 自动登录（`--autologin root --noclear`）、`/root/.bash_profile` 欢迎横幅（VGA 文本模式无汉字字体时用简洁 ASCII 横幅，fbcon+中文字体就绪后自动显示中文）
 - `system-files/`（已同步进 `$LFS`）：`/usr/bin/qianyu` 工具箱（version/status/doctor/env/module/pkg/apk/exe）、`qianyu-help`、`qianyu-status`、`/usr/share/qianyu/docs/01-系统介绍.md`、`02-使用教程.md`、`03-Agent开发指南.md`、`/etc/qianyu/modules/`（README + 9 个规划模块占位 meta）
-- `scripts/lfs-image-build.sh`：生成可启动磁盘镜像 `/root/qianyu-lfs/images/qianyu-1.0.0.raw`（16G 稀疏，实占 3.3G；MBR + ext4 单分区 + GRUB 2.12 BIOS，`grub.cfg` 仅一个菜单项 `qianyu 1.0.0`，root=/dev/sda1）；经 `VBoxManage convertfromraw` 转为 `vm/qianyu/qianyu-disk.vdi` 并挂到已有 VirtualBox 虚拟机 `qianyu`（SATA0、6144MB 内存、VMSVGA），启动验证 ✅：无内核刷屏 → 自动登录 → 欢迎横幅 → 提示符 `root@qianyu:~#`，`systemctl is-system-running` = running，`uname -r` = `6.8.12-qianyu`
+- `scripts/lfs-image-build.sh`：生成可启动磁盘镜像 `/root/qianyu-lfs/images/qianyu-1.0.0.raw`（16G 稀疏，实占 3.3G；MBR + ext4 单分区 + GRUB 2.12 BIOS，`grub.cfg` 仅一个菜单项 `qianyu OS 1.0.0`，root=/dev/sda1）；经 `VBoxManage convertfromraw` 转为 `vm/qianyu/qianyu-disk.vdi` 并挂到已有 VirtualBox 虚拟机 `qianyu`（SATA0、6144MB 内存、VMSVGA），启动验证 ✅：无内核刷屏 → 自动登录 → 欢迎横幅 → 提示符 `root@qianyu:~#`，`systemctl is-system-running` = running，`uname -r` = `6.8.12-qianyu`
 
 ## 下一步（阶段 5：桌面与生态，跨多轮）
 1. 桌面环境与窗口（现代简约 + 微可爱，浅色默认/深色可切换，全中文，默认桌面图标仅 回收站/浏览器/文件管理器/终端，无游戏）
@@ -126,7 +126,7 @@
 1. **自研桌面壳 desktop/qianyu-desktop（纯 Rust，零外部 crate 依赖，约 500KB）**：
    - 手写 Wayland 线协议（UnixStream socket 直接收发：wl_display/wl_registry/wl_callback/wl_compositor/wl_region/wl_surface/wl_shm/wl_shm_pool/wl_buffer/wl_seat/wl_pointer/xdg_wm_base/zwlr_layer_shell_v1）
    - 经 FFI 调用系统自带 cairo / pango / pangocairo / gobject / glib 绘制，字体 Noto Sans CJK SC
-   - 3 套壁纸（莓粉晨光 / 薄荷晴空 / 暮光葡萄，~/.config/qianyu/wallpaper 切换，qianyu-wallpaper-next 循环），右下角公司水印「qianyu 1.0.0 · 蒙阴乾羽网络科技有限公司」
+   - 3 套壁纸（莓粉晨光 / 薄荷晴空 / 暮光葡萄，~/.config/qianyu/wallpaper 切换，qianyu-wallpaper-next 循环），右下角公司水印「qianyu OS 1.0.0 · 蒙阴乾羽网络科技有限公司」
    - 桌面固定 4 图标：回收站 / 浏览器 / 文件管理器 / 终端（98×106 左列排布，input region 仅覆盖图标，其余穿透给 labwc 右键菜单）
    - 顶部悬浮面板（layer top，高 52、圆角胶囊）：乾 logo + 开始、3 快捷圆图标、居中「YYYY年M月D日 星期X · HH:MM」、「中文」胶囊、电源按钮
    - 开始菜单（layer overlay，336×510）：7 项（浏览器/文件管理器/终端/系统设置/使用手册/更改壁纸/回收站）+ 底部「重启电脑 / 关机」；电源按钮弹 200×136 电源菜单；全部中文，悬停高亮
@@ -366,3 +366,10 @@ ew_id（应含 buffer_id 共 6 个 u32）
    - 系统内 `02-使用教程.md` 第 7 节补充默认中文输入、候选窗选词与 Ctrl+空格 切换说明。
 3. **虚拟机验证**：重建 raw→VDI 启动安装态系统，通过 `qianyu-browser` 打开火狐，地址栏直接输入 `nihao` 即出现粉色候选窗（1. 你好 2. 你 3. ✋ …），空格上屏「你好」；按 Ctrl+空格 可切回英文键盘。全程无需额外配置。
 4. **同步**：重建 raw 镜像并转换为 `vm/qianyu/qianyu-disk-final.vdi`；重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,667,847,168 字节，约 3.42 GiB），SHA256 `38f167cb62345ff19c35dc616a969188777346b2e957a9d966fb77d0af478a1c`；截图 `docs/screenshots/ime-candidates.png`（候选窗）、`docs/screenshots/ime-committed.png`（已上屏「你好」）；推送 Gitee / GitHub。
+
+### 阶段 9（2026-12-30 第十三轮）：统一系统显示名称为 qianyu OS 1.0.0 ✅
+
+1. **系统标识**：`/etc/os-release` 更新为 `NAME="qianyu OS"`、`VERSION="1.0.0"`、`VERSION_ID="1.0.0"`、`PRETTY_NAME="qianyu OS 1.0.0"`（`ID=qianyu` 保持兼容）；同步 `/etc/lsb-release`、`/etc/issue`、`/etc/motd`、`/etc/qianyu-release`、`/etc/qianyu-version`，并纳入 `system-files/etc/` 与 `scripts/lfs-sync-systemfiles.sh` 的 CRLF 清理 / 权限处理。
+2. **自研组件**：`qianyu-settings` 关于本系统、侧栏与页脚；`qianyu-desktop` 右下角水印；`qianyu-ui` 标题栏统一显示 `qianyu OS 1.0.0`；各窗口标题统一为 `… — qianyu OS`；`qianyu` 命令行（`version` / `status` / `--json` / 系统自检 / 帮助）输出 `qianyu OS 1.0.0`；`qianyu-install`、`qianyu-help-gui`、`qianyu-terminal` 示例同步更新；全部 Rust 桌面组件重新编译。
+3. **启动与安装**：`scripts/lfs-image-build.sh` GRUB 菜单、`scripts/lfs-iso-build.sh` GRUB 菜单 / `qianyu-version` / RELEASE.txt / product-name、`scripts/lfs-autologin.sh` tty 欢迎横幅统一为 `qianyu OS 1.0.0`；系统内 `01-系统介绍.md`、`02-使用教程.md` 同步。
+4. **验证与同步**：重建 raw 镜像并转换为 `vm/qianyu/qianyu-disk-final.vdi`；重建最终 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,667,847,168 字节，约 3.42 GiB），SHA256 `ddc50876a605dc93cbd170349a47d8a49b7a440422f34d777b7e545959364f97`；虚拟机启动确认桌面右下角 `qianyu OS 1.0.0 · 蒙阴乾羽网络科技有限公司`、终端与设置窗口标题 `… — qianyu OS`、标题栏右侧 `qianyu OS 1.0.0`、设置页脚 `qianyu OS 1.0.0 · 系统设置`（截图 `docs/screenshots/brand-desktop.png`、`brand-terminal.png`、`brand-settings.png`）；SquashFS 校验 `etc/os-release`、`etc/motd` 与 GRUB 菜单均为 `qianyu OS 1.0.0`；推送 Gitee / GitHub。

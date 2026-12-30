@@ -2,7 +2,7 @@
 name = "qianyu-apk"
 version = "1.0.0"
 edition = "2021"
-description = "qianyu 1.0.0 安卓应用安装器（双击 .apk 中文安装到桌面快捷方式，内置 Waydroid 安卓环境，支持权限管理）"
+description = "qianyu OS 1.0.0 安卓应用安装器（双击 .apk 中文安装到桌面快捷方式，内置 Waydroid 安卓环境，支持权限管理）"
 
 [dependencies]
 qianyu-ui = { path = "../qianyu-ui" }

@@ -1,4 +1,4 @@
-// qianyu-settings — qianyu 1.0.0 系统设置
+// qianyu-settings — qianyu OS 1.0.0 系统设置
 // 全中文、现代可爱简约：外观（壁纸切换）/ 输入法（开源可换）/ 环境变量 / 系统模块 / 关于本系统 / 开源软件。
 // 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
 
@@ -159,8 +159,8 @@ fn build_pages(cr: *mut c_void, max_w: f64) -> Vec<Page> {
     {
         let mut l = Vec::new();
         add_lines(cr, &mut l, 0, "关于本系统", max_w);
-        add_lines(cr, &mut l, 1, "qianyu 1.0.0", max_w);
-        add_lines(cr, &mut l, 2, "qianyu 是由 蒙阴乾羽网络科技有限公司 自主研发的 Linux 桌面操作系统，采用从零构建的 Linux From Scratch 12.2（systemd）路线，搭载 Linux 6.8.12-qianyu 内核，界面全面中文化，现代可爱简约。", max_w);
+        add_lines(cr, &mut l, 1, "qianyu OS 1.0.0", max_w);
+        add_lines(cr, &mut l, 2, "qianyu OS 1.0.0 是由 蒙阴乾羽网络科技有限公司 自主研发的 Linux 桌面操作系统，采用从零构建的 Linux From Scratch 12.2（systemd）路线，搭载 Linux 6.8.12-qianyu 内核，界面全面中文化，现代可爱简约。", max_w);
         add_lines(cr, &mut l, 4, "", max_w);
         add_lines(cr, &mut l, 1, "出品公司", max_w);
         add_lines(cr, &mut l, 3, "蒙阴乾羽网络科技有限公司", max_w);
@@ -168,7 +168,7 @@ fn build_pages(cr: *mut c_void, max_w: f64) -> Vec<Page> {
         add_lines(cr, &mut l, 2, "官方网站：qy69.cn（https://qy69.cn）", max_w);
         add_lines(cr, &mut l, 4, "", max_w);
         let kver = fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_else(|_| "6.8.12-qianyu".to_string());
-        add_lines(cr, &mut l, 1, &format!("系统信息：版本号 1.0.0 · 内核 {}", kver.trim()), max_w);
+        add_lines(cr, &mut l, 1, &format!("系统信息：qianyu OS 1.0.0 · 内核 {}", kver.trim()), max_w);
         add_lines(cr, &mut l, 2, "免密码、免登录：系统不强制开机与日常操作输入密码，把选择权留给用户；不向任何第三方服务器发送数据。", max_w);
         add_lines(cr, &mut l, 2, "系统介绍与使用教程位于 /usr/share/qianyu/docs，可被本机 Agent 直接读取。", max_w);
         pages.push(Page { lines: l });
@@ -178,7 +178,7 @@ fn build_pages(cr: *mut c_void, max_w: f64) -> Vec<Page> {
     {
         let mut l = Vec::new();
         add_lines(cr, &mut l, 0, "开源软件与许可协议", max_w);
-        add_lines(cr, &mut l, 2, "qianyu 基于众多优秀的开源软件构建，感谢所有开源贡献者（以下为本系统使用的全部主要开源组件）：", max_w);
+        add_lines(cr, &mut l, 2, "qianyu OS 基于众多优秀的开源软件构建，感谢所有开源贡献者（以下为本系统使用的全部主要开源组件）：", max_w);
         let list: [(&str, &str); 24] = [
             ("Linux 内核 6.8.12", "GPL-2.0"),
             ("Linux From Scratch 12.2 构建体系", "MIT"),
@@ -318,7 +318,7 @@ unsafe fn draw(cr: *mut c_void, w: i32, h: i32, pages: &[Page], sel: usize, scro
         fill_circle(cr, 28.0, y + 19.0, 5.0, hx(dots[i], 1.0));
         text_l(cr, SIDES[i], 42.0, y + 19.0, "Noto Sans CJK SC Medium 12.5px", hx(INK, if active { 1.0 } else { 0.9 }));
     }
-    text_l(cr, "qianyu 1.0.0", 20.0, hf - 28.0, "Noto Sans CJK SC 10.5px", hx(INK2, 0.65));
+    text_l(cr, "qianyu OS 1.0.0", 20.0, hf - 28.0, "Noto Sans CJK SC 10.5px", hx(INK2, 0.65));
     text_l(cr, "蒙阴乾羽网络科技有限公司", 20.0, hf - 14.0, "Noto Sans CJK SC 10.5px", hx(INK2, 0.6));
 
     // 内容卡片
@@ -363,7 +363,7 @@ unsafe fn draw(cr: *mut c_void, w: i32, h: i32, pages: &[Page], sel: usize, scro
         let f1 = (sc + view_h) / total;
         draw_scrollbar(cr, wf - 22.0, cy + 12.0, ch - 24.0, f0, f1.min(1.0), hx(0xFF7FAE, 0.55));
     }
-    text_r(cr, "qianyu 系统设置 · 1.0.0", wf - 24.0, hf - 22.0, "Noto Sans CJK SC 10.5px", hx(INK2, 0.55));
+    text_r(cr, "qianyu OS 1.0.0 · 系统设置", wf - 24.0, hf - 22.0, "Noto Sans CJK SC 10.5px", hx(INK2, 0.55));
 }
 
 fn in_side(x: f64, y: f64) -> Option<usize> {
@@ -405,7 +405,7 @@ fn main() {
         println!("qianyu-settings 1.0.0");
         return;
     }
-    let mut win = match Window::create_app("系统设置 — qianyu", "qianyu-settings", 940, 660, false, "settings") {
+    let mut win = match Window::create_app("系统设置 — qianyu OS", "qianyu-settings", 940, 660, false, "settings") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-settings] 启动失败: {}", e);

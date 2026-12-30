@@ -1,4 +1,4 @@
-// qianyu-apk — qianyu 1.0.0 安卓应用安装器（纯 Rust + qianyu-ui，内置 Waydroid 安卓环境）
+// qianyu-apk — qianyu OS 1.0.0 安卓应用安装器（纯 Rust + qianyu-ui，内置 Waydroid 安卓环境）
 // 用法：
 //   qianyu-apk <文件.apk>                  图形界面：查看信息 → 「安装并运行」→ 桌面快捷方式 + 启动
 //   qianyu-apk --cli <文件.apk>            命令行静默安装并启动
@@ -1207,7 +1207,7 @@ fn preview(dir: &str) -> i32 {
             let surf = with_image(WIN_W, WIN_H, |cr, w, h| {
                 let _ = h;
                 let ts = TitleState {
-                    title: "安卓应用安装器 — qianyu".to_string(),
+                    title: "安卓应用安装器 — qianyu OS".to_string(),
                     hover: None,
                     maximized: false,
                     focused: true,
@@ -1248,7 +1248,7 @@ fn preview(dir: &str) -> i32 {
     unsafe {
         let surf = with_image(PERM_W, PERM_H, |cr, w, h| {
             let ts = TitleState {
-                title: "权限管理 — qianyu".to_string(),
+                title: "权限管理 — qianyu OS".to_string(),
                 hover: None,
                 maximized: false,
                 focused: true,
@@ -1275,7 +1275,7 @@ fn run_permissions_gui(slug: &str) -> i32 {
             .spawn();
         return 1;
     };
-    let mut win = match Window::create_app("权限管理 — qianyu", "qianyu-apk-perms", PERM_W, PERM_H, true, "files") {
+    let mut win = match Window::create_app("权限管理 — qianyu OS", "qianyu-apk-perms", PERM_W, PERM_H, true, "files") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-apk] 启动权限管理界面失败: {}", e);
@@ -1446,7 +1446,7 @@ fn run_installer_gui(apk_path: &str) -> i32 {
             return 1;
         }
     };
-    let mut win = match Window::create_app("安卓应用安装器 — qianyu", "qianyu-apk", WIN_W, WIN_H, true, "files") {
+    let mut win = match Window::create_app("安卓应用安装器 — qianyu OS", "qianyu-apk", WIN_W, WIN_H, true, "files") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-apk] 启动界面失败: {}", e);

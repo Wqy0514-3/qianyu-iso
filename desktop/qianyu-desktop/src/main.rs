@@ -1,4 +1,4 @@
-// qianyu-desktop — qianyu 1.0.0 桌面壳
+// qianyu-desktop — qianyu OS 1.0.0 桌面壳
 // 纯 Rust、零第三方 crate：直接手写 Wayland 线协议（wl_shm + wlr-layer-shell），
 // 通过 FFI 调用系统自带的 cairo / pango 完成矢量绘制与中文排版。
 // 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
@@ -487,7 +487,7 @@ unsafe fn draw_wallpaper(cr: *mut c_void, w: f64, h: f64, wp: i32) {
             for (px, py, r) in [(0.72, 0.12, 11.0), (0.78, 0.24, 6.0), (0.66, 0.08, 5.0), (0.92, 0.32, 7.0)] {
                 sparkle(cr, w * px, h * py, r * s, hx(0xFFFFFF, 0.85));
             }
-            text_r(cr, "qianyu 1.0.0 · 蒙阴乾羽网络科技有限公司", w - 26.0, h - 24.0, "Noto Sans CJK SC Medium 12px", hx(0xA37F92, 0.72));
+            text_r(cr, "qianyu OS 1.0.0 · 蒙阴乾羽网络科技有限公司", w - 26.0, h - 24.0, "Noto Sans CJK SC Medium 12px", hx(0xA37F92, 0.72));
         }
         1 => {
             fill_circle(cr, w * 0.84, h * 0.24, 185.0 * s, hx(0xB8EFDC, 0.60));
@@ -500,7 +500,7 @@ unsafe fn draw_wallpaper(cr: *mut c_void, w: f64, h: f64, wp: i32) {
             for (px, py, r) in [(0.74, 0.10, 9.0), (0.66, 0.20, 6.0), (0.90, 0.34, 6.0)] {
                 sparkle(cr, w * px, h * py, r * s, hx(0xFFFFFF, 0.85));
             }
-            text_r(cr, "qianyu 1.0.0 · 蒙阴乾羽网络科技有限公司", w - 26.0, h - 24.0, "Noto Sans CJK SC Medium 12px", hx(0x7C9C92, 0.78));
+            text_r(cr, "qianyu OS 1.0.0 · 蒙阴乾羽网络科技有限公司", w - 26.0, h - 24.0, "Noto Sans CJK SC Medium 12px", hx(0x7C9C92, 0.78));
         }
         _ => {
             fill_circle(cr, w * 0.82, h * 0.20, 210.0 * s, hx(0x8B6BA8, 0.40));
@@ -515,7 +515,7 @@ unsafe fn draw_wallpaper(cr: *mut c_void, w: f64, h: f64, wp: i32) {
             ] {
                 sparkle(cr, w * px, h * py, r * s, hx(0xFFFFFF, 0.82));
             }
-            text_r(cr, "qianyu 1.0.0 · 蒙阴乾羽网络科技有限公司", w - 26.0, h - 24.0, "Noto Sans CJK SC Medium 12px", hx(0xFFFFFF, 0.58));
+            text_r(cr, "qianyu OS 1.0.0 · 蒙阴乾羽网络科技有限公司", w - 26.0, h - 24.0, "Noto Sans CJK SC Medium 12px", hx(0xFFFFFF, 0.58));
         }
     }
     let _ = dark;

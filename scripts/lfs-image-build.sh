@@ -9,7 +9,7 @@ mkdir -p /root/qianyu-lfs/images "$MNT"
 
 echo "[1/8] 写入 /etc/fstab"
 cat > "$LFS/etc/fstab" << "EOF"
-# qianyu 1.0.0 根文件系统
+# qianyu OS 1.0.0 根文件系统
 /dev/sda1  /  ext4  defaults,noatime,errors=remount-ro  1  1
 EOF
 : > "$LFS/etc/mtab"
@@ -59,7 +59,7 @@ insmod all_video
 set color_normal=white/black
 set color_highlight=black/light-gray
 
-menuentry "qianyu 1.0.0" {
+menuentry "qianyu OS 1.0.0" {
     linux /boot/vmlinuz-6.8.12-qianyu root=/dev/sda1 ro quiet loglevel=3
 }
 EOF

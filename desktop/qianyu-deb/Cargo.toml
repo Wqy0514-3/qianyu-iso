@@ -2,7 +2,7 @@
 name = "qianyu-deb"
 version = "1.0.0"
 edition = "2021"
-description = "qianyu 1.0.0 Debian 软件包安装器（双击 .deb 中文图形安装/卸载，纯 Rust 自研，不依赖 dpkg）"
+description = "qianyu OS 1.0.0 Debian 软件包安装器（双击 .deb 中文图形安装/卸载，纯 Rust 自研，不依赖 dpkg）"
 
 [dependencies]
 qianyu-ui = { path = "../qianyu-ui" }

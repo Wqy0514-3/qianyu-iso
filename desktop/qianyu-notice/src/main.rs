@@ -1,4 +1,4 @@
-// qianyu-notice — qianyu 1.0.0 轻量中文提示窗口
+// qianyu-notice — qianyu OS 1.0.0 轻量中文提示窗口
 // 用法：qianyu-notice "标题" "正文内容" [图标类型 browser|files|settings|help|terminal]
 // 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
 
@@ -83,7 +83,7 @@ fn main() {
     let win_h = (max_line_y(&wrapped) + 128.0).max(240.0) as i32;
     let m = Msg { title, lines: wrapped, icon };
 
-    let mut win = match Window::create_app("提示 — qianyu", "qianyu-notice", win_w, win_h, true, "help") {
+    let mut win = match Window::create_app("提示 — qianyu OS", "qianyu-notice", win_w, win_h, true, "help") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-notice] 启动失败: {}", e);

@@ -1,4 +1,4 @@
-// qianyu-install — qianyu 1.0.0 硬盘安装器（纯 Rust + 自研 qianyu-ui，零外部 crate）
+// qianyu-install — qianyu OS 1.0.0 硬盘安装器（纯 Rust + 自研 qianyu-ui，零外部 crate）
 // 用法：
 //   qianyu-install                                  中文图形界面
 //   qianyu-install --list-disks                     列出候选磁盘
@@ -340,7 +340,7 @@ fn install_to_disk(disk: &Disk, cb: &dyn Fn(i32, &str)) -> Result<String, String
     let uuid = sh_out(&format!("/usr/sbin/blkid -s UUID -o value {}", root_part)).unwrap_or_default();
     let root_arg = if uuid.is_empty() { root_part.clone() } else { format!("UUID={}", uuid) };
     let fstab = format!(
-        "# qianyu 1.0.0 根文件系统\n{} / ext4 defaults,noatime,errors=remount-ro 1 1\n",
+        "# qianyu OS 1.0.0 根文件系统\n{} / ext4 defaults,noatime,errors=remount-ro 1 1\n",
         if root_arg.contains('=') { root_arg.clone() } else { format!("/dev/{}", disk.name) }
     );
     fs::write(format!("{}/etc/fstab", MNT), fstab).map_err(|e| format!("写入 fstab 失败：{}", e))?;
@@ -373,7 +373,7 @@ fn install_to_disk(disk: &Disk, cb: &dyn Fn(i32, &str)) -> Result<String, String
     grub_res?;
 
     let grub_cfg = format!(
-        "set default=0\nset timeout=3\ninsmod part_gpt\ninsmod ext2\ninsmod all_video\ninsmod gfxterm\nloadfont unicode\nterminal_output gfxterm\nset gfxmode=1024x768,800x600,auto\nset color_normal=white/black\nset color_highlight=black/light-gray\n\nmenuentry \"qianyu 1.0.0\" {{\n    linux /boot/vmlinuz-6.8.12-qianyu root={} ro quiet loglevel=3\n}}\n",
+        "set default=0\nset timeout=3\ninsmod part_gpt\ninsmod ext2\ninsmod all_video\ninsmod gfxterm\nloadfont unicode\nterminal_output gfxterm\nset gfxmode=1024x768,800x600,auto\nset color_normal=white/black\nset color_highlight=black/light-gray\n\nmenuentry \"qianyu OS 1.0.0\" {{\n    linux /boot/vmlinuz-6.8.12-qianyu root={} ro quiet loglevel=3\n}}\n",
         root_arg
     );
     fs::create_dir_all(format!("{}/boot/grub", MNT)).map_err(|e| e.to_string())?;
@@ -382,7 +382,7 @@ fn install_to_disk(disk: &Disk, cb: &dyn Fn(i32, &str)) -> Result<String, String
     run_cmd("/usr/bin/umount", &[MNT])?;
     cb(100, "安装完成");
     Ok(format!(
-        "qianyu 1.0.0 已安装到 {}（{}，BIOS + UEFI 双启动，根分区 {}，UUID={}）",
+        "qianyu OS 1.0.0 已安装到 {}（{}，BIOS + UEFI 双启动，根分区 {}，UUID={}）",
         disk.dev,
         human_size(disk.size),
         root_part,
@@ -462,7 +462,7 @@ unsafe fn draw(cr: *mut c_void, w: i32, h: i32, v: &View, ts: &TitleState) {
     stroke_rrect(cr, 22.0, 62.0, wf - 44.0, 98.0, 20.0, hx(PINK_LINE, 0.9), 1.0);
     fill_circle(cr, 84.0, 111.0, 39.0, hx(0xFFE3EE, 0.9));
     draw_install_icon(cr, 58.0, 85.0, 52.0);
-    text_l(cr, "安装 qianyu 1.0.0 到硬盘", 142.0, 90.0, "Noto Sans CJK SC Bold 19px", hx(INK, 1.0));
+    text_l(cr, "安装 qianyu OS 1.0.0 到硬盘", 142.0, 90.0, "Noto Sans CJK SC Bold 19px", hx(INK, 1.0));
     text_l(cr, "蒙阴乾羽网络科技有限公司 · qy@qycn.cc · qy69.cn", 142.0, 117.0, "Noto Sans CJK SC 12px", hx(INK2, 0.95));
     text_l(cr, "从零自研发行版 · 内核 6.8.12-qianyu · 支持传统与新型启动（BIOS / UEFI）", 142.0, 140.0, "Noto Sans CJK SC 11.5px", hx(INK2, 0.82));
 
@@ -524,7 +524,7 @@ unsafe fn draw(cr: *mut c_void, w: i32, h: i32, v: &View, ts: &TitleState) {
                 text_l(cr, &format!("目标磁盘：{}  （{}）", d.dev, human_size(d.size)), 58.0, 270.0, "Noto Sans CJK SC Bold 13.5px", hx(INK, 0.96));
                 text_l(cr, &format!("磁盘型号：{}", d.model), 58.0, 296.0, "Noto Sans CJK SC 12px", hx(INK2, 0.9));
             }
-            text_l(cr, "即将清空所选磁盘的全部分区与数据，并安装 qianyu 1.0.0。", 58.0, 330.0, "Noto Sans CJK SC Bold 13px", hx(0xC2456E, 0.98));
+            text_l(cr, "即将清空所选磁盘的全部分区与数据，并安装 qianyu OS 1.0.0。", 58.0, 330.0, "Noto Sans CJK SC Bold 13px", hx(0xC2456E, 0.98));
             text_l(cr, "此操作不可恢复，请确认磁盘中没有需要保留的文件。安装约需 2–5 分钟。", 58.0, 356.0, "Noto Sans CJK SC 12px", hx(INK2, 0.92));
             let bh = 40.0;
             let by = hf - 58.0;
@@ -539,7 +539,7 @@ unsafe fn draw(cr: *mut c_void, w: i32, h: i32, v: &View, ts: &TitleState) {
             let y = 218.0;
             fill_rrect(cr, 34.0, y, bar_w, 196.0, 20.0, hx(0xFFF3F8, 1.0));
             stroke_rrect(cr, 34.0, y, bar_w, 196.0, 20.0, hx(PINK_LINE, 0.9), 1.0);
-            text_l(cr, "正在安装 qianyu 1.0.0", 58.0, y + 36.0, "Noto Sans CJK SC Bold 16px", hx(INK, 1.0));
+            text_l(cr, "正在安装 qianyu OS 1.0.0", 58.0, y + 36.0, "Noto Sans CJK SC Bold 16px", hx(INK, 1.0));
             text_l(cr, &v.prog.msg, 58.0, y + 74.0, "Noto Sans CJK SC 12.5px", hx(INK2, 0.95));
             let bx = 58.0;
             let bw = wf - 116.0;
@@ -637,12 +637,12 @@ fn preview(dir: &str) -> i32 {
             state: st,
             prog: Prog { pct, msg: msg.to_string(), done: st == 2, ok: st == 2, detail: String::new() },
             hover: if st == 0 || st == 4 { 1 } else { 0 },
-            result: "qianyu 1.0.0 已安装到 /dev/sda（40.0 GiB，BIOS + UEFI 双启动，根分区 /dev/sda3，UUID=2026-12-30）".to_string(),
+            result: "qianyu OS 1.0.0 已安装到 /dev/sda（40.0 GiB，BIOS + UEFI 双启动，根分区 /dev/sda3，UUID=2026-12-30）".to_string(),
         };
         unsafe {
             let surf = with_image(WIN_W, WIN_H, |cr, w, h| {
                 let ts = TitleState {
-                    title: "安装 qianyu — qianyu".to_string(),
+                    title: "安装 qianyu OS 1.0.0".to_string(),
                     hover: None,
                     maximized: false,
                     focused: true,
@@ -714,7 +714,7 @@ fn main() {
         }
     }
 
-    let mut win = match Window::create_app("安装 qianyu — qianyu", "qianyu-install", WIN_W, WIN_H, true, "files") {
+    let mut win = match Window::create_app("安装 qianyu OS 1.0.0", "qianyu-install", WIN_W, WIN_H, true, "files") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-install] 启动界面失败: {}", e);

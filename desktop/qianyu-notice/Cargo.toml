@@ -2,7 +2,7 @@
 name = "qianyu-notice"
 version = "1.0.0"
 edition = "2021"
-description = "qianyu 1.0.0 轻量中文提示窗口（供脚本调用：qianyu-notice 标题 正文）"
+description = "qianyu OS 1.0.0 轻量中文提示窗口（供脚本调用：qianyu-notice 标题 正文）"
 
 [dependencies]
 qianyu-ui = { path = "../qianyu-ui" }

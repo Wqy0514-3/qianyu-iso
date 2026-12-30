@@ -19,6 +19,12 @@ for f in "$LFS/etc/xdg/labwc/rc.xml" "$LFS/etc/xdg/labwc/menu.xml" "$LFS/etc/xdg
 done
 chmod 755 "$LFS/etc/xdg/labwc/autostart" 2>/dev/null || true
 chmod 644 "$LFS/etc/xdg/labwc/rc.xml" "$LFS/etc/xdg/labwc/menu.xml" "$LFS/etc/xdg/fcitx5/config" "$LFS/etc/xdg/fcitx5/profile" "$LFS/etc/xdg/fcitx5/conf/classicui.conf" "$LFS/usr/share/themes/qianyu/openbox-3/themerc" 2>/dev/null || true
+# 系统标识文件（去 CRLF，统一显示 qianyu OS 1.0.0）
+for f in "$LFS/etc/os-release" "$LFS/etc/lsb-release" "$LFS/etc/issue" "$LFS/etc/motd" \
+         "$LFS/etc/qianyu-release" "$LFS/etc/qianyu-version"; do
+  [ -f "$f" ] && sed -i 's/\r$//' "$f" && chmod 644 "$f"
+done
+[ -f "$LFS/etc/issue" ] && cp -f "$LFS/etc/issue" "$LFS/etc/issue.tty" && chmod 644 "$LFS/etc/issue.tty" || true
 # 规划模块占位（未启用）
 mkmod() { # 名称 描述
   local d="$LFS/etc/qianyu/modules/$1"

@@ -4,14 +4,14 @@
 > 出品：**蒙阴乾羽网络科技有限公司** · 邮箱：qy@qycn.cc · 官网：https://qy69.cn<br>
 > 构建：**Linux From Scratch 12.2（systemd）+ Linux 内核 6.8.12-qianyu**，从源码编译
 
-qianyu 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面、提示、右键菜单、设置、终端菜单、安装器与系统手册全面中文化；默认免密码免登录、不向外部服务器上报数据；内置 Firefox、Wine（轻量 EXE）、Waydroid（APK）、自研 DEB 安装器、开源中文输入法与全量硬件驱动固件。
+qianyu OS 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面、提示、右键菜单、设置、终端菜单、安装器与系统手册全面中文化；默认免密码免登录、不向外部服务器上报数据；内置 Firefox、Wine（轻量 EXE）、Waydroid（APK）、自研 DEB 安装器、开源中文输入法与全量硬件驱动固件。
 
 ## 立即获取
 
 | 内容 | 位置 |
 | --- | --- |
 | 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.42 GiB） |
-| ISO SHA256 | `38f167cb62345ff19c35dc616a969188777346b2e957a9d966fb77d0af478a1c` |
+| ISO SHA256 | `ddc50876a605dc93cbd170349a47d8a49b7a440422f34d777b7e545959364f97` |
 | 发布说明 / 交付文档 | [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)（同 `docs/qianyu-1.0.0-发布说明.md`） |
 | VirtualBox 调试虚拟机 | `vm/qianyu/qianyu.vbox`（虚拟机名 `qianyu`） |
 | 验证截图 | `docs/screenshots/` |
@@ -69,7 +69,7 @@ bash scripts/lfs-image-build.sh
 ## 使用与安装
 
 1. 用 `qianyu-1.0.0-amd64.iso` 启动电脑（实体机写入 U 盘；VirtualBox 挂载到光驱）。
-2. 在中文 GRUB 菜单选择「启动 qianyu 1.0.0（试用体验，不修改硬盘）」或「安装 qianyu 1.0.0 到硬盘（自动打开安装器）」。
+2. 在中文 GRUB 菜单选择「启动 qianyu OS 1.0.0（试用体验，不修改硬盘）」或「安装 qianyu OS 1.0.0 到硬盘（自动打开安装器）」。
 3. 在安装器中选择目标磁盘 → 下一步 → 确认清空并安装 → 完成后重启电脑。
 4. 详细教程见系统内 `/usr/share/qianyu/docs/02-使用教程.md` 与 [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)。
 

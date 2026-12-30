@@ -2,7 +2,7 @@
 name = "qianyu-terminal"
 version = "1.0.0"
 edition = "2021"
-description = "qianyu 1.0.0 终端 — 自研 Wayland 原生终端（真实 PTY + 中文显示 + 现代可爱深葡萄主题）"
+description = "qianyu OS 1.0.0 终端 — 自研 Wayland 原生终端（真实 PTY + 中文显示 + 现代可爱深葡萄主题）"
 
 [dependencies]
 qianyu-ui = { path = "../qianyu-ui" }

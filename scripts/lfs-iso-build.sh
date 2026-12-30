@@ -1,5 +1,5 @@
 #!/bin/bash
-# qianyu 1.0.0 最终 ISO 构建脚本（在 WSL Debian 主机上运行）
+# qianyu OS 1.0.0 最终 ISO 构建脚本（在 WSL Debian 主机上运行）
 # 产物：/root/qianyu-lfs/iso/qianyu-1.0.0-amd64.iso
 # 结构：BIOS + UEFI 混合启动 GRUB（中文菜单） + 只读 SquashFS 根 + 自建 busybox initramfs（overlay 可写）
 #       + 硬盘安装器 qianyu-install + 预置 64 MiB FAT32 ESP（含 UEFI BOOTX64.EFI）
@@ -23,7 +23,7 @@ bash "$ROOT/scripts/lfs-sync-systemfiles.sh"
 # 准备实时安装器依赖的 grub 字体与版本标记
 mkdir -p "$L/boot/grub/fonts"
 cp -f /usr/share/grub/unicode.pf2 "$L/boot/grub/fonts/unicode.pf2"
-printf 'qianyu 1.0.0\n' > "$L/etc/qianyu-version"
+printf 'qianyu OS 1.0.0\n' > "$L/etc/qianyu-version"
 rm -rf "$W/tree" "$W/initrd" "$W/initrd.img" "$W/esp.img" "$W/bootx64.efi"
 mkdir -p "$W" "$TREE/boot/grub/fonts" "$TREE/qianyu"
 
@@ -62,15 +62,15 @@ set color_highlight=black/light-gray
 set menu_color_normal=white/black
 set menu_color_highlight=black/light-gray
 
-menuentry "启动 qianyu 1.0.0（试用体验，不修改硬盘）" {
+menuentry "启动 qianyu OS 1.0.0（试用体验，不修改硬盘）" {
     linux /boot/vmlinuz-6.8.12-qianyu quiet loglevel=3
     initrd /boot/initrd.img-6.8.12-qianyu
 }
-menuentry "安装 qianyu 1.0.0 到硬盘（自动打开安装器）" {
+menuentry "安装 qianyu OS 1.0.0 到硬盘（自动打开安装器）" {
     linux /boot/vmlinuz-6.8.12-qianyu quiet loglevel=3 qianyu.install=1
     initrd /boot/initrd.img-6.8.12-qianyu
 }
-menuentry "启动 qianyu 1.0.0（兼容模式，基础显卡）" {
+menuentry "启动 qianyu OS 1.0.0（兼容模式，基础显卡）" {
     linux /boot/vmlinuz-6.8.12-qianyu loglevel=3 nomodeset
     initrd /boot/initrd.img-6.8.12-qianyu
 }
@@ -126,7 +126,7 @@ mdir -i "$W/esp.img" ::/EFI/BOOT
 
 echo "== [7/9] 写入发布信息到光盘 =="
 cat > "$TREE/qianyu/RELEASE.txt" <<'EOF'
-qianyu 1.0.0（LFS 12.2 + systemd + Linux 6.8.12-qianyu）
+qianyu OS 1.0.0（LFS 12.2 + systemd + Linux 6.8.12-qianyu）
 蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
 本光盘为试用体验 + 硬盘安装二合一镜像：
 - 启动进入试用桌面后可体验完整系统，不修改硬盘
@@ -137,7 +137,7 @@ EOF
 echo "== [8/9] 生成 BIOS + UEFI 混合可启动 ISO =="
 rm -f "$OUT"
 grub-mkrescue -o "$OUT" \
-    --product-name "qianyu 1.0.0" --product-version "1.0.0" \
+    --product-name "qianyu OS 1.0.0" --product-version "1.0.0" \
     -V "$VOLID" "$TREE" >/root/qianyu-lfs/iso/grub-mkrescue.log 2>&1
 ls -lh "$OUT"
 

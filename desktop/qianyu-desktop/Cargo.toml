@@ -2,7 +2,7 @@
 name = "qianyu-desktop"
 version = "1.0.0"
 edition = "2021"
-description = "qianyu 1.0.0 桌面壳（壁纸 + 桌面图标 + 顶部面板 + 全中文开始菜单），纯 Rust 实现，零外部 crate 依赖"
+description = "qianyu OS 1.0.0 桌面壳（壁纸 + 桌面图标 + 顶部面板 + 全中文开始菜单），纯 Rust 实现，零外部 crate 依赖"
 
 [profile.release]
 opt-level = "s"

@@ -1,11 +1,11 @@
-# qianyu 1.0.0 发布说明与交付文档
+# qianyu OS 1.0.0 发布说明与交付文档
 
-> **系统名称**：qianyu · **版本号**：1.0.0<br>
+> **系统名称**：qianyu OS · **版本号**：1.0.0<br>
 > **出品公司**：蒙阴乾羽网络科技有限公司<br>
 > **联系邮箱**：qy@qycn.cc · **官方网站**：https://qy69.cn<br>
 > **系统构成**：Linux From Scratch 12.2（systemd）+ Linux 内核 6.8.12-qianyu 从源码构建
 
-qianyu 是面向不会英文的中国用户的现代简约中文桌面 Linux 发行版。系统从源码构建、全中文界面、开机免密码免登录、不向外部服务器上报数据；默认预装 Firefox、Wine、Waydroid 安卓环境、开源中文输入法与全量硬件驱动固件，支持双击安装 `.deb` / `.exe` / `.apk`。
+qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 发行版。系统从源码构建、全中文界面、开机免密码免登录、不向外部服务器上报数据；默认预装 Firefox、Wine、Waydroid 安卓环境、开源中文输入法与全量硬件驱动固件，支持双击安装 `.deb` / `.exe` / `.apk`。
 
 ---
 
@@ -14,7 +14,7 @@ qianyu 是面向不会英文的中国用户的现代简约中文桌面 Linux 发
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
 | 最终系统镜像 | `vm/qianyu/qianyu-1.0.0-amd64.iso` | **3,667,847,168 字节（约 3.42 GiB）**，卷标 `QIANYU_1_0`，BIOS + UEFI 混合启动，中文 GRUB 菜单，试用体验 + 硬盘安装二合一 |
-| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`38f167cb62345ff19c35dc616a969188777346b2e957a9d966fb77d0af478a1c` |
+| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`ddc50876a605dc93cbd170349a47d8a49b7a440422f34d777b7e545959364f97` |
 | 调试虚拟机 | `vm/qianyu/qianyu.vbox` | VirtualBox 虚拟机 `qianyu`：4 核 / 4 GB 内存 / 16 GiB 虚拟硬盘（当前 LFS 安装态，硬盘优先启动）+ 虚拟光驱挂载最终 ISO；已调试关机 |
 | 硬盘安装器源码 | `desktop/qianyu-install/` | 纯 Rust + 自研 `qianyu-ui`，中文图形界面 + `--cli` 命令行；同时编译安装到 `/usr/bin/qianyu-install` |
 | 构建脚本 | `scripts/lfs-iso-build.sh`、`scripts/lfs-live-init`、`scripts/lfs-image-build.sh`、`scripts/build-desktop.sh`、`scripts/lfs-s5-inject-firmware.py` 等 | 可重复构建 ISO、initramfs、SquashFS、raw 镜像、Rust 组件与固件注入 |
@@ -63,9 +63,9 @@ qianyu 是面向不会英文的中国用户的现代简约中文桌面 Linux 发
 
 ### 3.2 启动菜单
 
-1. **启动 qianyu 1.0.0（试用体验，不修改硬盘）**：进入内存叠加层桌面，可完整体验系统；桌面出现「安装 qianyu」图标。
-2. **安装 qianyu 1.0.0 到硬盘（自动打开安装器）**：进入试用桌面后自动启动中文安装器。
-3. **启动 qianyu 1.0.0（兼容模式，基础显卡）**：`nomodeset` 兼容启动。
+1. **启动 qianyu OS 1.0.0（试用体验，不修改硬盘）**：进入内存叠加层桌面，可完整体验系统；桌面出现「安装 qianyu」图标。
+2. **安装 qianyu OS 1.0.0 到硬盘（自动打开安装器）**：进入试用桌面后自动启动中文安装器。
+3. **启动 qianyu OS 1.0.0（兼容模式，基础显卡）**：`nomodeset` 兼容启动。
 4. **重启电脑 / 关闭电脑**。
 
 ### 3.3 安装到硬盘步骤

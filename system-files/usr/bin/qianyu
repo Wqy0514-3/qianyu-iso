@@ -31,10 +31,10 @@ get_env_value() {
 
 cmd_version() {
   if [ "$JSON" = 1 ]; then
-    printf '{"name":"qianyu","version":"%s","vendor":%s,"email":"%s","website":"%s","kernel":"%s"}\n' \
+    printf '{"name":"qianyu OS","version":"%s","vendor":%s,"email":"%s","website":"%s","kernel":"%s"}\n' \
       "$VERSION" "$(jstr "$VENDOR")" "$EMAIL" "$WEBSITE" "$(uname -r)"
   else
-    echo "qianyu $VERSION"
+    echo "qianyu OS $VERSION"
     echo "出品：$VENDOR"
     echo "邮箱：$EMAIL"
     echo "官网：$WEBSITE"
@@ -55,7 +55,7 @@ cmd_status() {
     printf '{"kernel":%s,"systemd":%s,"failed_units":%s,"ip":%s,"disk":%s,"mem":%s,"uptime":%s}\n' \
       "$(jstr "$kstate")" "$(jstr "$services")" "$failed" "$(jstr "$ipaddr")" "$(jstr "$disk")" "$(jstr "$mem")" "$(jstr "$up")"
   else
-    echo "qianyu $VERSION 系统状态"
+    echo "qianyu OS $VERSION 系统状态"
     echo "  内核版本   ：$kstate"
     echo "  系统服务   ：$services（失败单元 $failed 个）"
     echo "  网络地址   ：${ipaddr:-未连接}"
@@ -71,7 +71,7 @@ cmd_doctor() {
     local name="$1"; shift
     if "$@" >/dev/null 2>&1; then echo "  [通过] $name"; ok=$((ok+1)); else echo "  [注意] $name"; bad=$((bad+1)); fi
   }
-  echo "qianyu 系统自检"
+  echo "qianyu OS 1.0.0 系统自检"
   chk "根文件系统可写" test -w /
   chk "systemd 运行正常" systemctl is-system-running
   chk "网络已连接" sh -c "ip -4 route show default | grep -q default"
@@ -184,7 +184,7 @@ cmd_install() {
 
 cmd_help() {
   cat << EOF
-qianyu $VERSION 系统工具箱
+qianyu OS $VERSION 系统工具箱
 用法：qianyu [--json] <子命令> [参数]
 
   version                 查看系统与公司信息

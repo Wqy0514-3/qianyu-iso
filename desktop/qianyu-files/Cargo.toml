@@ -2,7 +2,7 @@
 name = "qianyu-files"
 version = "1.0.0"
 edition = "2021"
-description = "qianyu 1.0.0 文件管理器（含回收站模式 --trash）—— 现代可爱简约、全中文、真实文件操作"
+description = "qianyu OS 1.0.0 文件管理器（含回收站模式 --trash）—— 现代可爱简约、全中文、真实文件操作"
 
 [dependencies]
 qianyu-ui = { path = "../qianyu-ui" }

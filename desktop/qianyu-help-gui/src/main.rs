@@ -1,4 +1,4 @@
-// qianyu-help-gui — qianyu 1.0.0 系统使用手册（图形版）
+// qianyu-help-gui — qianyu OS 1.0.0 系统使用手册（图形版）
 // 读取 /usr/share/qianyu/docs/*.md（UTF-8，Agent 也可直接读取同一份文档），全中文渲染。
 // 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
 
@@ -93,7 +93,7 @@ fn load_docs(cr: *mut c_void, max_w: f64) -> Vec<Doc> {
         }
     }
     if docs.is_empty() {
-        let fallback = "# 欢迎使用 qianyu 1.0.0\n\n系统手册目录 /usr/share/qianyu/docs 暂无文档。\n请查看 /usr/share/qianyu/docs 或运行 qianyu-help 获取帮助。";
+        let fallback = "# 欢迎使用 qianyu OS 1.0.0\n\n系统手册目录 /usr/share/qianyu/docs 暂无文档。\n请查看 /usr/share/qianyu/docs 或运行 qianyu-help 获取帮助。";
         docs.push(parse_doc(cr, "使用手册", fallback, max_w));
     }
     docs
@@ -101,7 +101,7 @@ fn load_docs(cr: *mut c_void, max_w: f64) -> Vec<Doc> {
 
 fn about_doc(cr: *mut c_void, max_w: f64) -> Doc {
     let text = "关于 qianyu\n\n\
-qianyu 1.0.0 是由 蒙阴乾羽网络科技有限公司 出品的自研 Linux 桌面操作系统（从零构建的 Linux From Scratch 12.2 + systemd 路线，Linux 内核 6.8.12-qianyu）。\n\n\
+qianyu OS 1.0.0 是由 蒙阴乾羽网络科技有限公司 出品的自研 Linux 桌面操作系统（从零构建的 Linux From Scratch 12.2 + systemd 路线，Linux 内核 6.8.12-qianyu）。\n\n\
 公司信息\n\n\
 · 公司名称：蒙阴乾羽网络科技有限公司\n\
 · 联系邮箱：qy@qycn.cc\n\
@@ -217,7 +217,7 @@ fn main() {
         println!("qianyu-help-gui 1.0.0");
         return;
     }
-    let mut win = match Window::create_app("使用手册 — qianyu", "qianyu-help-gui", 960, 660, false, "help") {
+    let mut win = match Window::create_app("使用手册 — qianyu OS", "qianyu-help-gui", 960, 660, false, "help") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-help-gui] 启动失败: {}", e);

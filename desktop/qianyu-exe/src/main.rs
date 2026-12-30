@@ -1,4 +1,4 @@
-// qianyu-exe — qianyu 1.0.0 Windows 应用安装器（纯 Rust + qianyu-ui，内置 Wine 兼容层）
+// qianyu-exe — qianyu OS 1.0.0 Windows 应用安装器（纯 Rust + qianyu-ui，内置 Wine 兼容层）
 // 用法：
 //   qianyu-exe <文件.exe>                图形界面：查看信息 → 「安装并运行」→ 桌面快捷方式 + 启动
 //   qianyu-exe --cli <文件.exe>          命令行静默安装并启动
@@ -486,7 +486,7 @@ fn preview(dir: &str) -> i32 {
             let surf = with_image(WIN_W, WIN_H, |cr, w, h| {
                 let _ = h;
                 let ts = TitleState {
-                    title: "Windows 应用安装器 — qianyu".to_string(),
+                    title: "Windows 应用安装器 — qianyu OS".to_string(),
                     hover: None,
                     maximized: false,
                     focused: true,
@@ -591,7 +591,7 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let mut win = match Window::create_app("Windows 应用安装器 — qianyu", "qianyu-exe", WIN_W, WIN_H, true, "files") {
+    let mut win = match Window::create_app("Windows 应用安装器 — qianyu OS", "qianyu-exe", WIN_W, WIN_H, true, "files") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-exe] 启动界面失败: {}", e);

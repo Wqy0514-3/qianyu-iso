@@ -171,11 +171,12 @@ EOF
 
 # ---------- qianyu 身份信息（仅此处及「开源软件」页列出开源组件；系统各处只显示 qianyu） ----------
 cat > /etc/os-release << "EOF"
-NAME="qianyu"
+NAME="qianyu OS"
 VERSION="1.0.0"
+VERSION_ID="1.0.0"
 ID=qianyu
 ID_LIKE=linux
-PRETTY_NAME="qianyu 1.0.0"
+PRETTY_NAME="qianyu OS 1.0.0"
 VERSION_CODENAME=qianyu
 HOME_URL="https://qy69.cn"
 SUPPORT_URL="mailto:qy@qycn.cc"
@@ -191,21 +192,21 @@ cat > /etc/lsb-release << "EOF"
 DISTRIB_ID=qianyu
 DISTRIB_RELEASE=1.0.0
 DISTRIB_CODENAME=qianyu
-DISTRIB_DESCRIPTION="qianyu 1.0.0"
+DISTRIB_DESCRIPTION="qianyu OS 1.0.0"
 DISTRIB_VENDOR="蒙阴乾羽网络科技有限公司"
 EOF
 rm -f /etc/lfs-release /etc/lfs-version 2>/dev/null
 cat > /etc/issue << "EOF"
-qianyu 1.0.0 \n \l
+qianyu OS 1.0.0 \n \l
 EOF
 cp -f /etc/issue /etc/issue.tty
 cat > /etc/motd << "EOF"
-欢迎使用 qianyu 1.0.0
+欢迎使用 qianyu OS 1.0.0
 蒙阴乾羽网络科技有限公司 · qy69.cn · qy@qycn.cc
 输入 qianyu-help 查看使用教程。
 EOF
 cat > /etc/qianyu-release << "EOF"
-NAME=qianyu
+NAME=qianyu OS
 VERSION=1.0.0
 VENDOR=蒙阴乾羽网络科技有限公司
 EMAIL=qy@qycn.cc

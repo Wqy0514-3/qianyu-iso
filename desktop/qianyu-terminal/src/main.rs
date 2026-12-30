@@ -1,4 +1,4 @@
-// qianyu-terminal — qianyu 1.0.0 自研终端
+// qianyu-terminal — qianyu OS 1.0.0 自研终端
 // 真实 PTY（posix_openpt + /bin/bash）、手写 Wayland 线协议（qianyu-ui）、cairo/pango 绘制。
 // 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
 
@@ -602,7 +602,7 @@ fn preview(dir: &str) -> i32 {
     let rows = (((ph as f64) - 52.0 - 12.0) / m.lh) as usize;
     let mut t = Term::new(rows, cols);
     let sample = concat!(
-        "qianyu 1.0.0 终端 · 蒙阴乾羽网络科技有限公司\r\n",
+        "qianyu OS 1.0.0 终端 · 蒙阴乾羽网络科技有限公司\r\n",
         "输入 帮助 或执行 ls 查看文件列表\r\n\r\n",
         "root@qianyu:~# ls\r\n",
         "桌面  文档  下载  图片  音乐  视频  回收站\r\n\r\n",
@@ -615,7 +615,7 @@ fn preview(dir: &str) -> i32 {
     t.feed(sample.as_bytes());
     let path = format!("{}/terminal.png", dir);
     unsafe {
-        let ts = TitleState { title: "终端 — qianyu".to_string(), hover: None, maximized: false, focused: true, icon: "terminal" };
+        let ts = TitleState { title: "终端 — qianyu OS".to_string(), hover: None, maximized: false, focused: true, icon: "terminal" };
         let surf = with_image(pw, ph, |cr, w, h| {
             draw_terminal(cr, w, h, &t, &m, true, &ts);
         });
@@ -642,7 +642,7 @@ fn main() {
     }
 
     let m = metrics();
-    let mut win = match Window::create_app("终端 — qianyu", "qianyu-terminal", 920, 580, false, "terminal") {
+    let mut win = match Window::create_app("终端 — qianyu OS", "qianyu-terminal", 920, 580, false, "terminal") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-terminal] 启动失败: {}", e);

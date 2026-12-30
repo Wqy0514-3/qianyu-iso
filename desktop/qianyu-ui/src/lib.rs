@@ -1,4 +1,4 @@
-// qianyu-ui — qianyu 1.0.0 自研界面基础库
+// qianyu-ui — qianyu OS 1.0.0 自研界面基础库
 // 纯 Rust、零第三方 crate：手写 Wayland 线协议（xdg-shell 窗口 + wl_seat 指针/键盘 + xkbcommon 键盘解码），
 // 通过 FFI 调用系统自带的 cairo / pango 绘制矢量界面与中文排版。
 // 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
@@ -1477,7 +1477,7 @@ pub unsafe fn draw_titlebar(cr: *mut c_void, w: i32, st: &TitleState, dark: bool
     draw_app_icon(cr, 12.0, 9.0, 28.0, st.icon);
     let tcol = if dark { hx(0xF7EEF3, if st.focused { 0.96 } else { 0.65 }) } else { hx(INK, if st.focused { 1.0 } else { 0.62 }) };
     text_l(cr, &st.title, 50.0, 23.0, "Noto Sans CJK SC Bold 13px", tcol);
-    text_r(cr, "qianyu 1.0.0", wf - 122.0, 23.0, "Noto Sans CJK SC Medium 11px", if dark { hx(0xFFFFFF, 0.42) } else { hx(INK2, 0.85) });
+    text_r(cr, "qianyu OS 1.0.0", wf - 122.0, 23.0, "Noto Sans CJK SC Medium 11px", if dark { hx(0xFFFFFF, 0.42) } else { hx(INK2, 0.85) });
 
     // 底部细分隔线
     line(cr, 0.0, h - 0.5, wf, h - 0.5, if dark { hx(0xFFFFFF, 0.08) } else { hx(PINK_LINE, 1.0) }, 1.0);

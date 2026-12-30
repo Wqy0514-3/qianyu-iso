@@ -1,4 +1,4 @@
-// qianyu-deb — qianyu 1.0.0 Debian 软件包安装器（纯 Rust，自研解析 .deb，不依赖 dpkg）
+// qianyu-deb — qianyu OS 1.0.0 Debian 软件包安装器（纯 Rust，自研解析 .deb，不依赖 dpkg）
 // 用法：
 //   qianyu-deb <文件.deb>               图形界面：查看信息 → 点击「安装」→ 完成
 //   qianyu-deb --cli <文件.deb>          命令行静默安装（返回码 0 成功）
@@ -595,7 +595,7 @@ fn preview(dir: &str) -> i32 {
                 }
                 v.desc_lines = d;
                 let ts = TitleState {
-                    title: "软件包安装器 — qianyu".to_string(),
+                    title: "软件包安装器 — qianyu OS".to_string(),
                     hover: None,
                     maximized: false,
                     focused: true,
@@ -700,7 +700,7 @@ fn main() {
         }
     };
 
-    let mut win = match Window::create_app("软件包安装器 — qianyu", "qianyu-deb", WIN_W, WIN_H, true, "files") {
+    let mut win = match Window::create_app("软件包安装器 — qianyu OS", "qianyu-deb", WIN_W, WIN_H, true, "files") {
         Ok(w) => w,
         Err(e) => {
             eprintln!("[qianyu-deb] 启动界面失败: {}", e);

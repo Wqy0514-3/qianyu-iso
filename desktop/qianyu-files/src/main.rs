@@ -1,4 +1,4 @@
-// qianyu-files — qianyu 1.0.0 文件管理器（含回收站模式）
+// qianyu-files — qianyu OS 1.0.0 文件管理器（含回收站模式）
 // 纯 Rust + qianyu-ui（手写 Wayland 线协议 + cairo/pango 绘制）。
 // 作者：蒙阴乾羽网络科技有限公司 · qy@qycn.cc · https://qy69.cn
 
@@ -549,7 +549,7 @@ fn main() {
         return;
     }
     let trash_mode = args.iter().any(|a| a == "--trash");
-    let title = if trash_mode { "回收站 — qianyu" } else { "文件管理器 — qianyu" };
+    let title = if trash_mode { "回收站 — qianyu OS" } else { "文件管理器 — qianyu OS" };
     let mut win = match Window::create_app(title, "qianyu-files", 1000, 640, false, "files") {
         Ok(w) => w,
         Err(e) => {
