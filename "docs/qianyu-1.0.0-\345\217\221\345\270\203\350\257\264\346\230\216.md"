@@ -14,7 +14,7 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
 | 最终系统镜像 | `vm/qianyu/qianyu-1.0.0-amd64.iso` | **3,691,972,608 字节（约 3.44 GiB）**，卷标 `QIANYU_1_0`，BIOS + UEFI 混合启动，中文 GRUB 菜单，试用体验 + 硬盘安装二合一 |
-| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`260538554d7ee3fba54b16caf28a4cc8f7cb09735c89aa31bf5657daa2621ed7` |
+| 镜像校验值 | 同目录 `.iso.sha256` / 下文 | SHA256：`2d26c033f8a1996218e0c7322efd026265749b7d0591dd7f95928219eb40a180` |
 | 微PE维护镜像 | `vm/pe/WePE_64_V2.3.iso` | 官方微PE工具箱 64 位 V2.3 生成的可启动 ISO，227,559,424 字节，SHA256 `1D96B132173489AADD6680531A0963E501907AB0C85CF2EFBCFD89BBBA57006F` |
 | 双启动 U 盘 | Ventoy 1.1.19（U 盘 `Disk 1`，GPT + exFAT） | 已写入 `qianyu-1.0.0-amd64.iso`、`WePE_64_V2.3.iso` 与 `/ventoy/ventoy.json` 中文菜单别名；Ventoy BIOS/UEFI 菜单可直接选择 PE 或 qianyu |
 | 调试虚拟机 | `vm/qianyu/qianyu.vbox` | VirtualBox 虚拟机 `qianyu`：4 核 / 4 GB 内存 / 16 GiB 虚拟硬盘（当前 LFS 安装态，硬盘优先启动）+ 虚拟光驱挂载最终 ISO；已调试关机 |
@@ -74,10 +74,10 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 
 ### 3.3 安装到硬盘步骤
 
-1. 用 ISO 启动电脑（实体机可写入 U 盘；VirtualBox 将 ISO 挂到光驱），选择第 2 项或进入试用桌面双击「安装 qianyu」。
+1. 用 ISO 启动电脑（实体机可写入 U 盘；VirtualBox 将 ISO 挂到光驱），选择第 3 项「安装 qianyu OS 1.0.0 到硬盘（推荐，自动打开安装器）」，或进入试用桌面双击「安装 qianyu」。
 2. 选择目标磁盘（至少 12 GiB），点击「下一步」。
 3. 核对磁盘型号与容量，点击「确认清空并安装」（**会清空目标磁盘全部数据，不可恢复**）。
-4. 等待进度条完成（约 2–5 分钟），点击「重启电脑」，从硬盘启动即可。
+4. 等待进度条完成（约 3–6 分钟），点击「重启电脑」，从硬盘启动即可。
 
 安装器自动创建 GPT 三分区并部署双启动：
 
@@ -88,6 +88,11 @@ qianyu OS 是面向不会英文的中国用户的现代简约中文桌面 Linux 
 | p3 | 剩余空间 | ext4 根分区（卷标 `qianyu-root`） |
 
 命令行方式：`qianyu-install --list-disks`；`qianyu-install --cli --disk /dev/sda --yes`（会直接清空目标磁盘）。
+
+**安装黑屏 / 仅鼠标问题的修复（本版）**：
+- Live 初始化脚本 `scripts/lfs-live-init` 将光盘中的 `qianyu/esp.img` 绑定暴露到 `/opt/qianyu-live/esp.img`，修复安装进行到 20% 时因找不到 ESP 镜像而失败的问题；安装器也增加了从 `/opt/qianyu-live/cdrom/qianyu/esp.img` 回退读取的兼容逻辑。
+- 写入硬盘的 GRUB 启动项改用 GPT 分区 `PARTUUID`（不再使用内核无法直接解析的 `root=UUID=`），修复安装完成后从硬盘启动时 `Unable to mount root fs on unknown-block(0,0)` 内核 panic。
+- `qianyu-session` 增加渲染器健康检查：`qianyu-desktop` 在首帧真正被合成器呈现后写入 `/run/qianyu-desktop-ready`；若 20 秒内未就绪（实体机 GPU 的 GLES2 异常时表现为黑屏仅剩鼠标），自动切换 `pixman` 软件渲染器重试；`autostart` 增加桌面壳异常退出自动重启守护。
 
 ### 3.4 虚拟机调试方式
 
@@ -125,6 +130,7 @@ Ventoy 兼容修复说明：`scripts/lfs-live-init` 先挂载 `/dev` 再打开 `
 - **系统文档更新**：系统内使用教程新增“从安装光盘安装到硬盘”；Agent 指南新增镜像结构、启动链路、安装器流程与重建命令。
 - **Ventoy 启动兼容修复**：`scripts/lfs-live-init` 改为先挂载 devtmpfs 再打开 `/dev/console`，修复通过 Ventoy normal mode 启动时内核 panic；initramfs 增加 `exfat.ko` 与回退逻辑，可从 U 盘 exFAT 分区查找并 loop 挂载 qianyu ISO。
 - **PE + qianyu 双启动 U 盘**：使用 Ventoy 1.1.19 将官方微PE工具箱 64 位 V2.3 ISO 与 qianyu ISO 写入同一 U 盘，中文菜单可直接选择进入微PE或 qianyu OS。
+- **安装与黑屏修复**：修复 Live 环境缺少 `/opt/qianyu-live/esp.img` 导致安装失败、安装后 GRUB `root=UUID` 无法挂载根分区导致的启动 panic；新增 `qianyu-desktop` 首帧呈现检测与 `qianyu-session` GLES2 → pixman 自动回退，以及桌面壳异常退出自动重启守护。
 - **开源仓库同步**：源码、脚本、系统文件、发布说明与截图同步至 Gitee 与 GitHub。
 
 ---

@@ -398,3 +398,23 @@ ew_id（应含 buffer_id 共 6 个 u32）
    - Ventoy 中文菜单 →「qianyu OS 1.0.0（安装 / 试用）」→ `Boot in normal mode` → 正常进入 qianyu Live 桌面（回收站 / 浏览器 / 文件管理器 / 终端 / 安装 qianyu）；
    - Ventoy 中文菜单 →「微PE工具箱 64位 V2.3（电脑维护 PE）」→ `Boot in normal mode` → 正常进入微PE桌面（此电脑 / 微PE小助手 / DiskGenius / CGI 备份还原等）。
 4. **文档与同步**：更新 `README.md`、`docs/qianyu-1.0.0-发布说明.md`、`docs/LFS-progress.md` 与仓库对应文件，同步至 Gitee / GitHub。
+
+### 阶段 13（2026-12-30 第十七轮）：修复安装黑屏 / 仅鼠标与安装器致命缺陷 ✅
+
+1. **安装器实测缺陷定位**：
+   - 在临时 VirtualBox 测试机（4 核 / 4 GB / VMSVGA + 3D，BIOS）中挂载 20 GiB 空白 VDI 运行 `qianyu-install --cli --disk /dev/sda --yes`，安装进行到 20%「正在写入 UEFI 启动分区」时报 `读取 /opt/qianyu-live/esp.img 失败: No such file or directory (os error 2)`。原因是 `scripts/lfs-live-init` 只绑定了 `/opt/qianyu-live/rootfs` 与 `/opt/qianyu-live/cdrom`，没有把光盘上的 `qianyu/esp.img` 暴露为 `/opt/qianyu-live/esp.img`；此时目标盘 GPT/EFI 分区已被改写，属于必须修复的破坏性失败。
+   - 补上 ESP 镜像后安装可到 100%，但移除 ISO 从硬盘启动时出现 `Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)`。原因是安装器写入的 GRUB `grub.cfg` 使用 `root=UUID=...`，而本系统未给安装态生成 initramfs，内核自身无法解析 `root=UUID=`。
+2. **黑屏仅鼠标的防护与兜底**：
+   - 原 `qianyu-session` 直接 `exec labwc`，若实体机 GPU 的 GLES2 渲染异常、只显示 labwc 硬件光标而桌面壳表面未呈现，就会停在“黑屏 + 仅鼠标”；`qianyu-desktop` 退出后也没有重启机制。
+   - 修改 `desktop/qianyu-desktop/src/main.rs`：桌面壳首帧提交时通过 `wl_surface.frame` 申请回调，合成器真正呈现后写入 `/run/qianyu-desktop-ready` 并记录 `桌面首帧已显示`。
+   - 修改 `system-files/usr/bin/qianyu-session`：先以 `WLR_RENDERER=gles2` 启动 labwc，最多等待 20 秒检查就绪标记；若未就绪（或 labwc 提前退出），自动终止本次会话并切换到 `WLR_RENDERER=pixman` 纯软件渲染重试；同时等待 `/dev/dri/card0` 最多 10 秒。
+   - 修改 `system-files/etc/xdg/labwc/autostart`：`qianyu-desktop` 改为守护循环，异常退出后 2 秒自动重启；Wayland 会话结束、套接字消失后自动停止重试。
+3. **修复落地**：
+   - `scripts/lfs-live-init` 在绑定光盘后执行 `: > /newroot/opt/qianyu-live/esp.img`，并 `mount -o bind /cdrom/qianyu/esp.img /newroot/opt/qianyu-live/esp.img`（失败则用 busybox `cp` 回退）。
+   - `desktop/qianyu-install/src/main.rs` 增加 ESP 路径回退（`/opt/qianyu-live/cdrom/qianyu/esp.img`）；写入硬盘的 GRUB 启动参数改用 `blkid -s PARTUUID` 获取的分区 `PARTUUID`，并加 `rootwait`，避免 Live U 盘与内置盘设备名变化导致找不到根分区；`/etc/fstab` 仍用文件系统 UUID。
+   - 重新编译 `qianyu-desktop`（507 KB）与 `qianyu-install`（539 KB），完整重建 SquashFS 与最终 ISO。
+4. **验证结果**：重建 ISO `vm/qianyu/qianyu-1.0.0-amd64.iso`（3,691,972,608 字节，约 3.44 GiB），SHA256 `2d26c033f8a1996218e0c7322efd026265749b7d0591dd7f95928219eb40a180`。在全新 20 GiB 空白 VDI 上实测：
+   - Live 启动进入桌面（回收站 / 浏览器 / 文件管理器 / 终端 / 安装 qianyu）；
+   - 检查 `/opt/qianyu-live/esp.img` 存在（67,108,864 字节），`qianyu-install --cli --disk /dev/sda --yes` 从 5% 顺利到 100% `QIANYU_INSTALL_OK`；
+   - 移除 ISO 从硬盘启动：BIOS 与 UEFI 两种模式均正常进入安装态桌面（4 个图标），无内核 panic、无黑屏仅鼠标；`/run/qianyu-desktop-ready` 存在，`qianyu-desktop` 首帧呈现检测生效（截图 `vm/shots/final2-live.png`、`final2-install3.png`、`final2-installed.png`、`final2-installed-uefi.png`、`final2-logs.png`）。
+5. **清理与同步**：删除临时测试机 `qianyu-diag` 与两张测试 VDI；更新 `README.md`、`docs/qianyu-1.0.0-发布说明.md`、`docs/LFS-progress.md` 并同步至 Gitee / GitHub；U 盘当前未插入 qianyu ISO 文件，需将新版 ISO 复制到 U 盘数据区根目录（Ventoy 的 normal mode）。

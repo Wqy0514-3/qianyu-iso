@@ -11,7 +11,7 @@ qianyu OS 1.0.0 是真正从源码构建的中文桌面 Linux 发行版：界面
 | 内容 | 位置 |
 | --- | --- |
 | 最终 ISO（BIOS + UEFI，试用体验 + 安装二合一） | `vm/qianyu/qianyu-1.0.0-amd64.iso`（3.44 GiB / 3,691,972,608 字节） |
-| ISO SHA256 | `260538554d7ee3fba54b16caf28a4cc8f7cb09735c89aa31bf5657daa2621ed7` |
+| ISO SHA256 | `2d26c033f8a1996218e0c7322efd026265749b7d0591dd7f95928219eb40a180` |
 | 微PE维护镜像 | `vm/pe/WePE_64_V2.3.iso`（官方微PE工具箱 64 位 V2.3，227,559,424 字节，SHA256 `1D96B132173489AADD6680531A0963E501907AB0C85CF2EFBCFD89BBBA57006F`） |
 | PE + qianyu 双启动 U 盘 | Ventoy 1.1.19（GPT + exFAT），已写入 `qianyu-1.0.0-amd64.iso` 和 `WePE_64_V2.3.iso`，中文 Ventoy 菜单可选 PE 或 qianyu |
 | 发布说明 / 交付文档 | [`qianyu-1.0.0-发布说明.md`](qianyu-1.0.0-发布说明.md)（同 `docs/qianyu-1.0.0-发布说明.md`） |

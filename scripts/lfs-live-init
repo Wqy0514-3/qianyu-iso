@@ -117,6 +117,12 @@ chmod 755 /newroot/run 2>/dev/null || true
 # 4. 把只读根与光盘暴露给运行时（安装器从 /opt/qianyu-live/rootfs 复制系统）
 mount -o bind /lower /newroot/opt/qianyu-live/rootfs 2>/dev/null || panic "绑定只读根失败"
 mount -o bind /cdrom /newroot/opt/qianyu-live/cdrom 2>/dev/null || panic "绑定光盘失败"
+# 安装器读取预置 UEFI ESP 镜像（/opt/qianyu-live/esp.img），将其从只读光盘暴露出来
+if [ -f /cdrom/qianyu/esp.img ]; then
+    : > /newroot/opt/qianyu-live/esp.img
+    mount -o bind /cdrom/qianyu/esp.img /newroot/opt/qianyu-live/esp.img 2>/dev/null || \
+        /bin/busybox cp -f /cdrom/qianyu/esp.img /newroot/opt/qianyu-live/esp.img
+fi
 
 # 5. Live 模式标记 + 清空 fstab（避免 systemd 按硬盘分区重挂根）
 printf '# qianyu 1.0.0 Live 模式：根文件系统为内存叠加层，不写入硬盘\n' > /newroot/etc/fstab

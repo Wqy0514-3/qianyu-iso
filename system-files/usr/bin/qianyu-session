@@ -74,10 +74,52 @@ if [ ! -x /usr/bin/labwc ]; then
   echo "未找到桌面合成器 /usr/bin/labwc，已返回控制台。"
   exit 1
 fi
+for _i in $(seq 1 20); do
+  [ -e /dev/dri/card0 ] && break
+  sleep 0.5
+done
 if [ ! -e /dev/dri/card0 ]; then
   echo "[$(date '+%F %T')] 错误：没有 /dev/dri/card0（显卡驱动未就绪），留在控制台" >> "$LOG"
   echo "未能进入图形桌面：未检测到显卡设备 /dev/dri/card0。已返回控制台，可输入 qianyu-session 重试。"
   exit 1
 fi
 
-exec /usr/bin/labwc >> "$LOG" 2>&1
+# 启动桌面会话并等待桌面壳的首帧呈现回调（/run/qianyu-desktop-ready）。
+# 若 20 秒内未出现（例如实体机 GPU 的 GLES2 驱动异常，只显示鼠标黑屏），
+# 自动终止本次会话并改用纯软件 pixman 渲染器重试，避免卡在黑屏只剩鼠标。
+run_renderer() {
+  local renderer="$1"
+  rm -f /run/qianyu-desktop-ready
+  export WLR_RENDERER="$renderer"
+  echo "[$(date '+%F %T')] 尝试启动桌面会话：渲染器 ${renderer}，后端 ${WLR_BACKENDS}" >> "$LOG"
+  /usr/bin/labwc >> "$LOG" 2>&1 &
+  local lpid=$!
+  local ready=0
+  for _i in $(seq 1 40); do
+    sleep 0.5
+    if [ -f /run/qianyu-desktop-ready ]; then
+      ready=1
+      break
+    fi
+    if ! kill -0 "$lpid" 2>/dev/null; then
+      break
+    fi
+  done
+  if [ "$ready" = "1" ]; then
+    wait "$lpid"
+    return $?
+  fi
+  echo "[$(date '+%F %T')] 渲染器 ${renderer} 未能在 20 秒内显示桌面，切换渲染器重试" >> "$LOG"
+  kill "$lpid" 2>/dev/null || true
+  wait "$lpid" 2>/dev/null || true
+  pkill -f '/usr/bin/qianyu-desktop' 2>/dev/null || true
+  rm -f "$XDG_RUNTIME_DIR/wayland-0" "$XDG_RUNTIME_DIR/wayland-0.lock" 2>/dev/null || true
+  # 留出时间让 autostart 守护循环感知套接字消失并退出，避免重启出两个桌面壳
+  sleep 3
+  return 1
+}
+
+run_renderer gles2 || run_renderer pixman
+rc=$?
+echo "[$(date '+%F %T')] 桌面会话结束（代码 ${rc}）" >> "$LOG"
+exit "$rc"

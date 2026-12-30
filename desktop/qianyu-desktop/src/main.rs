@@ -12,8 +12,11 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::process::Command;
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 const VERSION: &str = "1.0.0";
+static FIRST_FRAME_SENT: AtomicBool = AtomicBool::new(false);
+static FIRST_FRAME_CB: AtomicU32 = AtomicU32::new(0);
 const FRAC_PI_2: f64 = std::f64::consts::FRAC_PI_2;
 const PI: f64 = std::f64::consts::PI;
 const TAU: f64 = std::f64::consts::TAU;
@@ -1692,7 +1695,18 @@ fn render_ls(wl: &mut Wl, ls: &mut LS, kind: Kind, sc: &Scene, dyns: &[DynIcon])
         }
         ls.input_dirty = false;
     }
+    // 为桌面壳第一帧申请 frame 回调：合成器真正呈现后写就绪标记，
+    // qianyu-session 据此判断图形渲染是否正常（异常时自动切换 pixman 渲染器）。
+    let send_frame_cb = !FIRST_FRAME_SENT.swap(true, Ordering::Relaxed);
+    let mut frame_cb = 0u32;
+    if send_frame_cb {
+        frame_cb = wl.alloc(Obj::Callback);
+        wl.write_msg(ls.wl_surface, 3, &frame_cb.to_le_bytes());
+    }
     wl.surface_commit(ls.wl_surface);
+    if send_frame_cb {
+        FIRST_FRAME_CB.store(frame_cb, Ordering::Relaxed);
+    }
     ls.dirty = false;
 }
 
@@ -2269,7 +2283,14 @@ impl App {
                     self.wl.wm_pong(serial);
                 }
             }
-            Ev::CallbackDone(_) => {}
+            Ev::CallbackDone(id) => {
+                let target = FIRST_FRAME_CB.load(Ordering::Relaxed);
+                if target != 0 && id == target {
+                    let _ = fs::write("/run/qianyu-desktop-ready", "1\n");
+                    log_app("桌面首帧已显示");
+                    self.wl.objs.remove(&id);
+                }
+            }
             Ev::Caps(c) => {
                 if c & 1 != 0 && self.wl.pointer == 0 {
                     self.wl.get_pointer();

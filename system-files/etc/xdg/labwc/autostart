@@ -24,7 +24,15 @@ if [ -x /usr/bin/qianyu-desktop ]; then
   [ -f /etc/qianyu/demo-menu ] && export QIANYU_DEMO_MENU=1
   # 调试用：存在 /etc/qianyu/demo-ctx 时启动即展开桌面右键菜单（默认不存在）
   [ -f /etc/qianyu/demo-ctx ] && export QIANYU_DEMO_CTX=1
-  /usr/bin/qianyu-desktop >> "$LOG" 2>&1 &
+  # 守护启动：桌面壳异常退出时自动重启（Wayland 会话结束/套接字消失后停止重试）
+  (
+    while [ -S "${XDG_RUNTIME_DIR:-/run/user/0}/${WAYLAND_DISPLAY:-wayland-0}" ]; do
+      /usr/bin/qianyu-desktop >> "$LOG" 2>&1
+      rc=$?
+      echo "[$(date '+%F %T')] qianyu-desktop 退出（代码 $rc），2 秒后自动重启" >> "$LOG"
+      sleep 2
+    done
+  ) &
 fi
 
 # 2.5) 调试用：存在 /etc/qianyu/demo-terminal 时自动拉起终端窗口（默认不存在）

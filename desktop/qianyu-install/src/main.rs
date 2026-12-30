@@ -306,7 +306,12 @@ fn install_to_disk(disk: &Disk, cb: &dyn Fn(i32, &str)) -> Result<String, String
 
     // 写入预置 FAT32 ESP（含 UEFI 启动文件 BOOTX64.EFI）
     cb(20, "正在写入 UEFI 启动分区…");
-    let esp = fs::read(LIVE_ESP).map_err(|e| format!("读取 {} 失败：{}", LIVE_ESP, e))?;
+    let esp_path = if Path::new(LIVE_ESP).exists() {
+        LIVE_ESP
+    } else {
+        "/opt/qianyu-live/cdrom/qianyu/esp.img"
+    };
+    let esp = fs::read(esp_path).map_err(|e| format!("读取 {} 失败：{}", esp_path, e))?;
     if esp.len() as u64 > P2_LEN * SECTOR {
         return Err("EFI 启动镜像过大。".to_string());
     }
@@ -338,10 +343,13 @@ fn install_to_disk(disk: &Disk, cb: &dyn Fn(i32, &str)) -> Result<String, String
     cb(72, "正在写入系统启动配置…");
 
     let uuid = sh_out(&format!("/usr/sbin/blkid -s UUID -o value {}", root_part)).unwrap_or_default();
-    let root_arg = if uuid.is_empty() { root_part.clone() } else { format!("UUID={}", uuid) };
+    // 内核在没有 initramfs 时不能解析 root=UUID=，但可直接解析 GPT 分区 PARTUUID，
+    // 这样无论 Live U 盘是 sda 还是 sdb，重启后都能准确定位根分区。
+    let partuuid = sh_out(&format!("/usr/sbin/blkid -s PARTUUID -o value {}", root_part)).unwrap_or_default();
+    let kernel_root = if !partuuid.is_empty() { format!("PARTUUID={}", partuuid) } else { root_part.clone() };
     let fstab = format!(
         "# qianyu OS 1.0.0 根文件系统\n{} / ext4 defaults,noatime,errors=remount-ro 1 1\n",
-        if root_arg.contains('=') { root_arg.clone() } else { format!("/dev/{}", disk.name) }
+        if uuid.is_empty() { format!("/dev/{}", disk.name) } else { format!("UUID={}", uuid) }
     );
     fs::write(format!("{}/etc/fstab", MNT), fstab).map_err(|e| format!("写入 fstab 失败：{}", e))?;
     let _ = fs::write(format!("{}/etc/mtab", MNT), b"");
@@ -373,8 +381,8 @@ fn install_to_disk(disk: &Disk, cb: &dyn Fn(i32, &str)) -> Result<String, String
     grub_res?;
 
     let grub_cfg = format!(
-        "set default=0\nset timeout=3\ninsmod part_gpt\ninsmod ext2\ninsmod all_video\ninsmod gfxterm\nloadfont unicode\nterminal_output gfxterm\nset gfxmode=1024x768,800x600,auto\nset color_normal=white/black\nset color_highlight=black/light-gray\n\nmenuentry \"qianyu OS 1.0.0\" {{\n    linux /boot/vmlinuz-6.8.12-qianyu root={} ro quiet loglevel=3\n}}\n",
-        root_arg
+        "set default=0\nset timeout=3\ninsmod part_gpt\ninsmod ext2\ninsmod all_video\ninsmod gfxterm\nloadfont unicode\nterminal_output gfxterm\nset gfxmode=1024x768,800x600,auto\nset color_normal=white/black\nset color_highlight=black/light-gray\n\nmenuentry \"qianyu OS 1.0.0\" {{\n    linux /boot/vmlinuz-6.8.12-qianyu root={} rootwait ro quiet loglevel=3\n}}\n",
+        kernel_root
     );
     fs::create_dir_all(format!("{}/boot/grub", MNT)).map_err(|e| e.to_string())?;
     fs::write(format!("{}/boot/grub/grub.cfg", MNT), grub_cfg).map_err(|e| format!("写入 GRUB 配置失败：{}", e))?;
